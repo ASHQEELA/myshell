@@ -442,7 +442,10 @@ def _kill_job(state: ShellState, spec: str, sig: int, stderr: TextIO) -> int:
         try:
             os.killpg(job.pgid, int(sig))
             if int(sig) in (int(signal.SIGTERM), int(signal.SIGHUP)):
-                os.killpg(job.pgid, signal.SIGCONT)  # a stopped job must wake to die
+                try:
+                    os.killpg(job.pgid, signal.SIGCONT)  # a stopped job must wake to die
+                except OSError:
+                    pass  # the group already died, which is the goal (macOS reports EPERM here)
             return 0
         except OSError:
             pass
