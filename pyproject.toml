@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "myshell-py"
-version = "0.4.2"
+version = "0.5.0"
 description = "A Unix-style shell written in Python, with a built-in guide."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -29,4 +29,7 @@ myshell-py = "myshell.cli:main"
 packages = ["myshell"]
 
 [tool.hatch.build.targets.sdist]
-include = ["myshell", "tests", "shell.py", "README.md", "pytest.ini", "requirements.txt"]
+include = ["myshell", "tests", "ui/src", "ui/test", "ui/package.json", "ui/package-lock.json", "ui/tsconfig.json", "ui/build.mjs", "ui/stubs", "shell.py", "README.md", "pytest.ini", "requirements.txt"]
+
+[tool.uv]
+link-mode = "copy"

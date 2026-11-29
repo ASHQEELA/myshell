@@ -281,3 +281,24 @@ class TestMissingCommandRecord:
     def test_found_command_does_not_record(self, state, capfd):
         state.execute("true")
         assert state.missing_command is None
+
+
+class TestRichPip:
+    def test_color_terminal_gets_the_seed_mascot(self, monkeypatch):
+        monkeypatch.setenv("TERM", "xterm")
+        monkeypatch.setenv("MYSHELL_FORCE_COLOR", "1")
+        text = guide.render("Hello", "happy", True, 80)
+        assert "█" in text and "^ ^" in text
+        assert len(text.splitlines()) == 6
+
+    def test_every_mood_fits_the_same_width(self, monkeypatch):
+        monkeypatch.setenv("TERM", "xterm")
+        from myshell import theme
+        fg = theme.active().sgr(theme.active().pip)
+        for mood in guide.MOODS:
+            rows = guide.rich_lines(mood, fg, "\x1b[0m")
+            plain = [__import__("re").sub(r"\x1b\[[0-9;]*m", "", r) for r in rows]
+            assert {len(r) for r in plain} == {guide.RICH_WIDTH}
+
+    def test_no_color_keeps_the_ascii_face(self):
+        assert "( ^ ^ )" in guide.render("Hello", "happy", False, 80)

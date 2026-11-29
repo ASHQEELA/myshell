@@ -1,0 +1,16 @@
+{
+    "version": "0.5.0",
+    "description": "A Unix-style shell written in Python, with a full-screen app and a guide called Pip.",
+    "homepage": "https://github.com/OWNER/REPO",
+    "license": "MIT",
+    "suggest": {
+        "Node.js (for the full-screen app)": "nodejs-lts"
+    },
+    "url": "https://github.com/OWNER/REPO/releases/download/v0.5.0/myshell-windows.exe#/myshell.exe",
+    "hash": "REPLACE_WITH_SHA256_OF_myshell-windows.exe",
+    "bin": "myshell.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/OWNER/REPO/releases/download/v$version/myshell-windows.exe#/myshell.exe"
+    }
+}

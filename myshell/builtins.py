@@ -8,6 +8,7 @@ from .paths import expand_user
 from . import compat, history
 from .coreutils import PORTABLE
 from . import procs, sched, textedit
+from . import plugins
 from .more_builtins import EXTRA_BUILTINS, unescape
 from .errors import BreakLoop, ContinueLoop, ReturnFromFunction, ShellError, ShellExit
 from .state import ShellState
@@ -36,6 +37,14 @@ def builtin_pwd(state: ShellState, args: List[str], stdout: TextIO, stderr: Text
         print("pwd: too many arguments", file=stderr)
         return 1
     print(os.getcwd(), file=stdout)
+    return 0
+
+
+def builtin_clear(state: ShellState, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    """Clear the screen. The full-screen app clears its own output before this runs."""
+    if getattr(stdout, "isatty", lambda: False)():
+        stdout.write("\x1b[H\x1b[2J\x1b[3J")
+        stdout.flush()
     return 0
 
 
@@ -473,6 +482,8 @@ def builtin_source(state: ShellState, args: List[str], stdout: TextIO, stderr: T
 BUILTINS: Dict[str, Builtin] = {
     "echo": builtin_echo,
     "pwd": builtin_pwd,
+    "clear": builtin_clear,
+    "cls": builtin_clear,
     "cd": builtin_cd,
     "alias": builtin_alias,
     "exit": builtin_exit,
@@ -500,6 +511,6 @@ def builtin_tui(state: ShellState, args: List[str], stdout: TextIO, stderr: Text
 
 BUILTINS["tui"] = builtin_tui
 BUILTINS.update(EXTRA_BUILTINS)
-for _mod in (procs, sched, textedit):
+for _mod in (procs, sched, textedit, plugins):
     BUILTINS.update(_mod.BUILTINS)
     PORTABLE.update(getattr(_mod, "PORTABLE", {}))

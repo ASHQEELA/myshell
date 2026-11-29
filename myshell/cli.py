@@ -28,6 +28,8 @@ def new_shell() -> ShellState:
         os.environ["HOME"] = os.environ["USERPROFILE"]  # Windows has no HOME
     state = ShellState()
     state.executor = Executor(state)
+    from .plugins import load_plugins
+    load_plugins(state)
     try:
         os.environ["PWD"] = os.getcwd()
     except OSError:
@@ -168,13 +170,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     state = new_shell()
     use_rc = True
     want_tui = False
-    while argv and argv[0] in ("--norc", "--rcfile", "--tui", "--version", "-V", "--help", "-h"):
+    want_rpc = False
+    want_classic = False
+    while argv and argv[0] in ("--norc", "--rcfile", "--tui", "--rpc", "--classic", "--version",
+                               "-V", "--help", "-h"):
         flag = argv[0]
         if flag == "--norc":
             use_rc = False
             argv = argv[1:]
         elif flag == "--tui":
             want_tui = True
+            argv = argv[1:]
+        elif flag == "--rpc":
+            want_rpc = True
+            argv = argv[1:]
+        elif flag == "--classic":
+            want_classic = True
             argv = argv[1:]
         elif flag == "--rcfile":
             if len(argv) < 2:
@@ -190,6 +201,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
     if os.environ.get("MYSHELLRC") and state.rc_file == home_file(".myshellrc"):
         state.rc_file = os.environ["MYSHELLRC"]
+    if want_rpc:
+        from .rpc import serve
+        return serve(state, use_rc)
     if argv and argv[0] == "-c":
         if len(argv) < 2:
             print("myshell: -c: option requires an argument", file=sys.stderr)
@@ -208,6 +222,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         state.script_name = argv[0]
         state.positional = list(argv[1:])
         return run_noninteractive(state, text, argv[0])
+    if not want_classic:
+        from .launcher import launch
+        code = launch(use_rc)
+        if code is not None:
+            return code
+        from .launcher import why_not
+        reason = why_not()
+        if reason:
+            print("myshell: " + reason + " Using the plain prompt for now.", file=sys.stderr)
     if want_tui:
         from .tui import run_tui
         return run_tui(state, use_rc)

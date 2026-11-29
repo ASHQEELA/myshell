@@ -8,6 +8,34 @@ A Unix-style shell written in Python. It runs on Linux and macOS with full job c
 - `prompt_toolkit` is optional. With it you get Ctrl+R history search, grey suggestions and syntax colors. Without it the shell uses plain `input()` and readline.
 - pytest and pyflakes for development: `pip install -e ".[dev]"`
 
+## Install
+
+    pip install myshell-py          or  pipx install myshell-py   or  uv tool install myshell-py
+    scoop install myshell           Windows, once the bucket is set up (see packaging/)
+    brew install OWNER/tap/myshell-py
+
+Single files for Windows, macOS and Linux are attached to each release. They need no Python.
+
+On Windows, install Node.js 20 or newer for the full-screen app: `winget install OpenJS.NodeJS.LTS`.
+Without it myshell starts the plain prompt and says why.
+
+## Full-screen app keys
+
+| Key | Action |
+| --- | --- |
+| Ctrl+K | Search commands, history, files and actions |
+| Ctrl+R | Search the history |
+| Ctrl+F, Ctrl+P, Ctrl+T | Files, processes, schedule |
+| Ctrl+B | Git panel: stage, diff, commit |
+| Ctrl+O | Aliases, variables and functions |
+| Ctrl+S, Ctrl+Y | Search the output, copy the last output |
+| Ctrl+N, Alt+Left, Alt+Right | New tab, switch tab |
+| Ctrl+G | All keys |
+
+## Plugins
+
+A Python file in `~/.myshell/plugins` adds commands. Run `plugin new hello` to make one.
+
 ## Install and run
 
     uvx myshell-py                   run without installing
@@ -190,7 +218,11 @@ Example `~/.myshellrc`:
 
 ## Full-screen app
 
-    myshell --tui      or type  tui  inside the shell
+    myshell            starts it when Node.js 20 or newer is installed
+
+`myshell` opens this screen by default. It is written in TypeScript with Ink and talks to the Python shell over a pipe. Without Node.js, or with `--classic` or `MYSHELL_UI=classic`, you get the plain prompt. `myshell --tui` opens the older Python version of the screen.
+
+To change the screen, edit `ui/src`, then run `cd ui && npm ci && npm test && npm run build`. The build writes `myshell/ui/myshell-ui.mjs`, which is committed so `pip install` needs no Node build.
 
 Four framed panels: Commands, Files, Processes and Schedule. The colors follow your `theme`.
 A narrow window shows fewer panels. Under 96 columns only Commands shows. F2, F3 and F4 open a hidden panel full screen.

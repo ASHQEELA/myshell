@@ -87,10 +87,72 @@ def parse_tasklist(text: str) -> List[Proc]:
     return found
 
 
+def _read_windows() -> List[Proc]:
+    """Windows process list through the Toolhelp API. It takes a few milliseconds.
+    Running tasklist takes up to two seconds, which made the screen feel stuck."""
+    import ctypes
+    from ctypes import wintypes
+
+    class ENTRY(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_void_p),
+                    ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long),
+                    ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+
+    class COUNTERS(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    k32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    k32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(ENTRY)]
+    k32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(ENTRY)]
+    k32.OpenProcess.restype = wintypes.HANDLE
+    k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(COUNTERS), wintypes.DWORD]
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        raise OSError("no snapshot")
+    found = []  # type: List[Proc]
+    try:
+        entry = ENTRY()
+        entry.dwSize = ctypes.sizeof(ENTRY)
+        ok = k32.Process32FirstW(snap, ctypes.byref(entry))
+        while ok:
+            rss = 0
+            handle = k32.OpenProcess(0x1000, False, entry.th32ProcessID)  # query limited information
+            if handle:
+                counters = COUNTERS()
+                counters.cb = ctypes.sizeof(COUNTERS)
+                if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+                    rss = int(counters.WorkingSetSize) // 1024
+                k32.CloseHandle(handle)
+            found.append(Proc(int(entry.th32ProcessID), int(entry.th32ParentProcessID),
+                              entry.szExeFile, rss, "R"))
+            ok = k32.Process32NextW(snap, ctypes.byref(entry))
+    finally:
+        k32.CloseHandle(snap)
+    if not found:
+        raise OSError("empty list")
+    return found
+
+
 def list_processes() -> List[Proc]:
     if os.path.isdir("/proc") and os.path.exists("/proc/self/stat"):
         return _read_proc()
     if os.name == "nt":
+        try:
+            return _read_windows()
+        except Exception:
+            pass  # fall back to tasklist
         out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True,
                              text=True, errors="replace").stdout
         return parse_tasklist(out)

@@ -1,0 +1,142 @@
+"""The engine behind the Ink screen: JSON lines over a pipe."""
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class Client:
+    def __init__(self, cwd):
+        env = dict(os.environ, PYTHONPATH=ROOT, MYSHELLRC=os.path.join(str(cwd), "none"))
+        self.p = subprocess.Popen([sys.executable, "-m", "myshell", "--rpc", "--norc"],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                  cwd=str(cwd), env=env)
+        self.n = 0
+
+    def ask(self, method, **params):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"id": self.n, "method": method, "params": params}) + "\n")
+        self.p.stdin.flush()
+        out = ""
+        while True:
+            msg = json.loads(self.p.stdout.readline())
+            if msg.get("event") == "output":
+                out += msg["data"]
+            elif msg.get("id") == self.n:
+                return msg, out
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+        except OSError:
+            pass
+        self.p.wait(timeout=10)
+        self.p.stdout.close()
+
+
+@pytest.fixture
+def client(tmp_path):
+    c = Client(tmp_path)
+    yield c
+    c.close()
+
+
+def test_hello(client):
+    msg, _ = client.ask("hello")
+    assert msg["result"]["protocol"] == 1
+    assert "cwd" in msg["result"]
+
+
+def test_run_streams_output_and_status(client):
+    msg, out = client.ask("run", line="echo hi; false")
+    assert out.strip() == "hi"
+    assert msg["result"]["status"] == 1
+
+
+def test_run_syntax_error_reports_status_2(client):
+    msg, out = client.ask("run", line="echo 'oops")
+    assert msg["result"]["status"] == 2
+
+
+def test_cd_and_files(client, tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "a.txt").write_text("x")
+    msg, _ = client.ask("files")
+    names = [e["name"] for e in msg["result"]["entries"]]
+    assert "sub/" in names and "a.txt" in names
+    msg, _ = client.ask("chdir", path="sub")
+    assert msg["result"]["cwd"].endswith("sub")
+
+
+def test_complete(client):
+    msg, _ = client.ask("complete", line="ech", cursor=3)
+    assert "echo" in msg["result"]["items"]
+
+
+def test_procs_lists_this_process(client):
+    msg, _ = client.ask("procs")
+    assert any(p["pid"] == client.p.pid for p in msg["result"]["procs"])
+
+
+def test_unknown_method_is_an_error(client):
+    msg, _ = client.ask("nope")
+    assert "error" in msg
+
+
+def test_exit_ends_the_engine(client):
+    msg, _ = client.ask("run", line="exit 4")
+    assert msg["result"]["exit"] == 4
+    assert client.p.wait(timeout=10) == 4
+
+
+def test_a_running_command_reads_lines_from_the_screen(client):
+    client.n += 1
+    rid = client.n
+    client.p.stdin.write(json.dumps({"id": rid, "method": "run", "params": {"line": "read x; echo got:$x"}}) + "\n")
+    client.p.stdin.flush()
+    import time
+    time.sleep(0.5)
+    client.n += 1
+    client.p.stdin.write(json.dumps({"id": client.n, "method": "stdin", "params": {"data": "abc\n"}}) + "\n")
+    client.p.stdin.flush()
+    out = ""
+    while True:
+        msg = json.loads(client.p.stdout.readline())
+        if msg.get("event") == "output":
+            out += msg["data"]
+        elif msg.get("id") == rid:
+            break
+    assert "got:abc" in out
+
+
+def test_guide_runs_inside_the_engine(client):
+    client.n += 1
+    rid = client.n
+    client.p.stdin.write(json.dumps({"id": rid, "method": "run", "params": {"line": "guide"}}) + "\n")
+    client.p.stdin.flush()
+    import time
+    time.sleep(1)
+    client.n += 1
+    client.p.stdin.write(json.dumps({"id": client.n, "method": "stdin", "params": {"data": "q\n"}}) + "\n")
+    client.p.stdin.flush()
+    out = ""
+    while True:
+        msg = json.loads(client.p.stdout.readline())
+        if msg.get("event") == "output":
+            out += msg["data"]
+        elif msg.get("id") == rid:
+            break
+    assert "Pip" in out
+
+
+def test_env_list_shows_aliases_variables_and_functions(client):
+    client.ask("run", line="alias ll='ls -l'; MYVAR=1; f() { echo hi; }")
+    msg, _ = client.ask("env_list")
+    res = msg["result"]
+    assert {"name": "ll", "value": "ls -l"} in res["aliases"]
+    assert any(v["name"] == "MYVAR" and not v["exported"] for v in res["vars"])
+    assert "f" in res["functions"]

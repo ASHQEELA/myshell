@@ -29,3 +29,6 @@ Thumbs.db
 .custom_shell_history
 .myshellrc
 .myshell_progress.json
+
+node_modules/
+ui/node_modules/

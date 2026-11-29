@@ -1,0 +1,67 @@
+name: Executables
+
+# Builds one file per system when a version tag is pushed, and attaches it to the GitHub release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: myshell-windows.exe, sep: ";" }
+          - { os: macos-latest, name: myshell-macos, sep: ":" }
+          - { os: ubuntu-latest, name: myshell-linux, sep: ":" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the screen
+        run: cd ui && npm ci && npm run build
+      - name: Build the single file
+        shell: bash
+        run: |
+          python -m pip install pyinstaller prompt_toolkit
+          pyinstaller --onefile --name myshell \
+            --add-data "myshell/ui/myshell-ui.mjs${{ matrix.sep }}myshell/ui" \
+            --collect-submodules myshell shell.py
+      - name: Check it runs
+        shell: bash
+        run: |
+          out=$(./dist/myshell* -c 'echo built-ok' 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q built-ok
+      - name: Rename
+        shell: bash
+        run: mv dist/myshell* "dist/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Hashes
+        run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: files/*

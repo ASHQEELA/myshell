@@ -43,6 +43,41 @@ MOODS = {  # mood: (eyes, mouth)
 ART_WIDTH = 7
 RESET = "\x1b[0m"
 
+# The full-color Pip: a seed with a sprout, drawn with block characters. It is used when the
+# terminal shows colors and UTF-8. Anything else gets the plain ASCII face above.
+RICH_WIDTH = 9
+RICH_TOP = ["     ▗▟▙ ", " ▗▄▄█▘▄▖ "]
+RICH_BOTTOM = [" ▝█████▘ ", "  ▀▀ ▀▀  "]
+
+
+def rich_ok(out: Optional[TextIO] = None) -> bool:
+    enc = (getattr(out or sys.stdout, "encoding", None) or "").lower()
+    return "utf" in enc or bool(os.environ.get("MYSHELL_FORCE_COLOR"))
+
+
+def _background(sgr: str) -> str:
+    """The same color as a background. \x1b[33m becomes \x1b[43m, \x1b[94m becomes \x1b[104m."""
+    digits = sgr.replace("\x1b[", "").rstrip("m")
+    if digits.isdigit() and (30 <= int(digits) <= 37 or 90 <= int(digits) <= 97):
+        return f"\x1b[{int(digits) + 10}m"
+    return ""
+
+
+def rich_lines(mood: str, fg: str, reset: str) -> List[str]:
+    """Pip as six colored rows. The eyes and mouth are dark marks on the body color."""
+    eyes, mouth = MOODS.get(mood, MOODS["happy"])
+    bg = _background(fg)
+    ink = "\x1b[30m"
+
+    def face(inner: str) -> str:
+        if bg:
+            return f" █{bg}{ink}{inner}{RESET}{fg}█ "
+        return f" █\x1b[7m{inner}{RESET}█ "  # the mono theme: eyes are the body with colors swapped
+
+    rows = RICH_TOP + [face(f" {eyes} "), face(f"  {mouth}  ")] + RICH_BOTTOM
+    order = [0, 1, 2, 3, 4, 5]
+    return [fg + rows[i] + reset for i in order]
+
 
 def pip_lines(mood: str = "happy") -> List[str]:
     eyes, mouth = MOODS.get(mood, MOODS["happy"])
@@ -62,20 +97,24 @@ def bubble(text: str, width: int) -> List[str]:
 
 
 def use_color(out: TextIO) -> bool:
+    if os.environ.get("MYSHELL_FORCE_COLOR"):
+        return True  # the full-screen app shows colors even though it reads output through a pipe
     return hasattr(out, "isatty") and out.isatty() and theme.terminal_colors()
 
 
 def render(text: str, mood: str = "happy", color: bool = False, columns: int = 80) -> str:
     """Pip on the left and a speech bubble on the right."""
-    width = max(20, min(columns - ART_WIDTH - 8, 60))
-    art = pip_lines(mood)
+    active = theme.active()
+    rich = color and rich_ok()  # the mono theme gets the mascot too, without color
+    art_width = RICH_WIDTH if rich else ART_WIDTH
+    width = max(20, min(columns - art_width - 8, 60))
+    art = rich_lines(mood, active.sgr(active.pip) if active.colorful else "", theme.text_reset()) if rich else pip_lines(mood)
     box = bubble(text, width)
     rows = max(len(art), len(box))
     out = []
     for i in range(rows):
-        face = art[i] if i < len(art) else " " * ART_WIDTH
-        if color and i < len(art):
-            active = theme.active()
+        face = art[i] if i < len(art) else " " * art_width
+        if color and not rich and i < len(art):
             if active.colorful:
                 face = active.sgr(active.pip) + face + theme.text_reset()
         out.append(f"{face}  {box[i] if i < len(box) else ''}".rstrip())

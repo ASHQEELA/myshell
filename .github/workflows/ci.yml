@@ -26,6 +26,33 @@ jobs:
       - name: Test
         run: python -m pytest -q
 
+  screen:
+    name: Ink screen on ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: cd ui && npm ci
+      - run: cd ui && npm run typecheck
+      - run: cd ui && npm test
+      - name: Engine and screen talk to each other
+        run: python -m pip install pytest && python -m pytest tests/test_rpc.py tests/test_gitinfo.py -q
+      - name: The committed bundle is current
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cd ui && npm run build
+          git diff --exit-code -- ../myshell/ui/myshell-ui.mjs
+
   build:
     name: uv build
     runs-on: ubuntu-latest
