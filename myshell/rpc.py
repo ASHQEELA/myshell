@@ -72,7 +72,7 @@ def take_channel() -> Channel:
     """Keep the protocol on private descriptors and park 0, 1 and 2 on the null device."""
     rfile = io.TextIOWrapper(os.fdopen(os.dup(0), "rb"), encoding="utf-8", errors="replace")
     wfile = io.TextIOWrapper(os.fdopen(os.dup(1), "wb"), encoding="utf-8", errors="replace",
-                             line_buffering=True)
+                             line_buffering=True, newline="\n")
     null_r = os.open(os.devnull, os.O_RDONLY)
     null_w = os.open(os.devnull, os.O_WRONLY)
     os.dup2(null_r, 0)
@@ -112,7 +112,7 @@ def run_streamed(state: ShellState, line: str, emit: Callable[[str], None], stdi
     reader = threading.Thread(target=pump, daemon=True)
     reader.start()
     writer = io.TextIOWrapper(os.fdopen(os.dup(write_fd), "wb"), encoding="utf-8",
-                              errors="replace", line_buffering=True)
+                              errors="replace", line_buffering=True, newline="\n")
     status = 0
     try:
         os.dup2(write_fd, 1)

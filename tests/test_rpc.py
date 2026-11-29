@@ -13,7 +13,7 @@ class Client:
     def __init__(self, cwd):
         env = dict(os.environ, PYTHONPATH=ROOT, MYSHELLRC=os.path.join(str(cwd), "none"))
         self.p = subprocess.Popen([sys.executable, "-m", "myshell", "--rpc", "--norc"],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
                                   cwd=str(cwd), env=env)
         self.n = 0
 

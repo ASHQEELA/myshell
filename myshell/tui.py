@@ -132,7 +132,7 @@ def run_captured(state: ShellState, line: str) -> Tuple[str, int]:
     saved = {fd: os.dup(fd) for fd in ((0, 1, 2) if keep_in else (1, 2))}
     old = (sys.stdout, sys.stderr, sys.stdin)
     writer = io.TextIOWrapper(os.fdopen(os.dup(sink.fileno()), "wb"), encoding="utf-8",
-                              errors="replace", line_buffering=True)
+                              errors="replace", line_buffering=True, newline="\n")
     null = open(os.devnull)
     status = 0
     try:
