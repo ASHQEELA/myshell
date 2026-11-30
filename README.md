@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/favicon-192.png" alt="myshell logo" width="96" height="96">
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/logo.png" alt="myshell logo" width="96" height="96">
 
 # myshell
 
@@ -19,7 +19,7 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 
 <br>
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
 
 </div>
 
@@ -62,12 +62,12 @@ guide                            open Pip's lessons
 
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/git.png" alt="Git panel with a diff"><br><b>Git panel</b> (<code>Ctrl+B</code>). Stage files, read the diff and commit without leaving the screen.</td>
-<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/palette.png" alt="Search palette"><br><b>Search</b> (<code>Ctrl+K</code>). Find commands, history, files and actions by a few letters.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/git.png" alt="Git panel with a diff"><br><b>Git panel</b> (<code>Ctrl+B</code>). Stage files, read the diff and commit without leaving the screen.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/palette.png" alt="Search palette"><br><b>Search</b> (<code>Ctrl+K</code>). Find commands, history, files and actions by a few letters.</td>
 </tr>
 </table>
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/guide.png" alt="Pip guide menu with 13 lessons" width="900">
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/guide.png" alt="Pip guide menu with 13 lessons" width="900">
 
 **Pip, the guide.** Thirteen lessons, a cheat sheet and a quiz. Run `guide` in the app or in the plain prompt.
 
@@ -75,7 +75,7 @@ guide                            open Pip's lessons
 
 Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch with `theme NAME`. Every text color passes a 4.5:1 contrast check.
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/themes.png" alt="Ocean, sunset and light themes" width="700">
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/themes.png" alt="Ocean, sunset and light themes" width="700">
 
 ## What you get
 
