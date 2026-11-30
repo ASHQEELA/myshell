@@ -1,134 +1,140 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/favicon-192.png" alt="myshell logo" width="96" height="96">
+
 # myshell
 
-A Unix-style shell written in Python. It runs on Linux and macOS with full job control. It also runs on Windows through a simpler fallback.
+**A Unix-style shell in pure Python, with a full-screen terminal app and a built-in guide.**
 
-## Requirements
+Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on Linux, macOS and Windows.
 
-- Python 3.9 or newer. Tested on 3.9 and 3.13 on Linux, macOS and Windows (see `.github/workflows/ci.yml`).
-- `prompt_toolkit` is optional. With it you get Ctrl+R history search, grey suggestions and syntax colors. Without it the shell uses plain `input()` and readline.
-- pytest and pyflakes for development: `pip install -e ".[dev]"`
+[![PyPI](https://img.shields.io/pypi/v/myshell-py?color=4c8bf5&label=PyPI)](https://pypi.org/project/myshell-py/)
+[![Python](https://img.shields.io/pypi/pyversions/myshell-py?color=4c8bf5)](https://pypi.org/project/myshell-py/)
+[![CI](https://img.shields.io/github/actions/workflow/status/ASHQEELA/PyShell/ci.yml?branch=main&label=CI)](https://github.com/ASHQEELA/PyShell/actions/workflows/ci.yml)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-4c8bf5)](#versions-and-support)
+[![License](https://img.shields.io/badge/license-Myshell-4c8bf5)](LICENSE)
+[![Downloads](https://img.shields.io/pepy/dt/myshell-py?color=4c8bf5)](https://pepy.tech/project/myshell-py)
+
+[Install](#install) · [Screens](#screens) · [Features](#what-you-get) · [Keys](#keys) · [Pip](#pip-the-guide) · [Plugins](#plugins) · [Versions](#versions-and-support) · [Changelog](CHANGELOG.md)
+
+<br>
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
+
+</div>
+
+## Why myshell
+
+- **Learn as you go.** Type `guide` and Pip, the shell mascot, teaches pipes, loops, functions and more with commands you run in place.
+- **One screen for the day to day.** Files, commands, processes, schedule, git and variables sit in one window. Mouse and keyboard both work.
+- **Same shell everywhere.** `ls`, `cat`, `grep`, `ps`, `top` and friends are built in, so scripts behave the same on Windows.
+- **Small and open.** Pure Python on the shell side. The screen is TypeScript with Ink. Add your own commands with a plugin file.
 
 ## Install
 
-    pip install myshell-py          or  pipx install myshell-py   or  uv tool install myshell-py
-    scoop install myshell           Windows, once the bucket is set up (see packaging/)
-    brew install OWNER/tap/myshell-py
+| Method | Command |
+| --- | --- |
+| uv (run once) | `uvx myshell-py` |
+| uv (install) | `uv tool install myshell-py` |
+| pipx | `pipx install myshell-py` |
+| pip | `pip install myshell-py` |
+| Scoop (Windows) | `scoop install myshell` after the bucket is set up, see [packaging](packaging/) |
+| Homebrew | `brew install ASHQEELA/tap/myshell-py` after the tap is set up, see [packaging](packaging/) |
+| Single file | Download for Windows, macOS or Linux from [Releases](https://github.com/ASHQEELA/PyShell/releases). No Python needed. |
 
-Single files for Windows, macOS and Linux are attached to each release. They need no Python.
+The package is `myshell-py`. It installs the commands `myshell` and `myshell-py`.
 
-On Windows, install Node.js 20 or newer for the full-screen app: `winget install OpenJS.NodeJS.LTS`.
-Without it myshell starts the plain prompt and says why.
+For the full-screen app install [Node.js](https://nodejs.org) 20 or newer. On Windows run `winget install OpenJS.NodeJS.LTS`. Without Node.js, myshell starts the plain prompt and tells you why.
 
-## Full-screen app keys
+### Quick start
+
+```
+myshell                          start the full-screen app
+myshell --classic                the plain prompt, no Node.js needed
+myshell -c "echo hi"             run one command string
+myshell script.msh a b           run a script. $1 is a, $2 is b
+guide                            open Pip's lessons
+```
+
+## Screens
+
+### Git, search and the guide
+
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/git.png" alt="Git panel with a diff"><br><b>Git panel</b> (<code>Ctrl+B</code>). Stage files, read the diff and commit without leaving the screen.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/palette.png" alt="Search palette"><br><b>Search</b> (<code>Ctrl+K</code>). Find commands, history, files and actions by a few letters.</td>
+</tr>
+</table>
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/guide.png" alt="Pip guide menu with 13 lessons" width="900">
+
+**Pip, the guide.** Thirteen lessons, a cheat sheet and a quiz. Run `guide` in the app or in the plain prompt.
+
+### Themes
+
+Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch with `theme NAME`. Every text color passes a 4.5:1 contrast check.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/docs/assets/screens/themes.png" alt="Ocean, sunset and light themes" width="700">
+
+## What you get
+
+| Area | Highlights |
+| --- | --- |
+| Shell language | Pipes, lists, background jobs, `if` `while` `for` `case`, functions, here-documents, arithmetic, brace and parameter expansion |
+| Full-screen app | Four panels, tabs, mouse, search palette, git panel, variables panel, output search and copy, live CPU and memory |
+| Built in tools | `ls cat head tr grep wc cp mv rm mkdir touch sleep ps top kill edit nano` work on every system |
+| Scheduler | `cron` and `at` tasks that run while myshell is open, with a log |
+| Pip | Lessons, quiz, progress, tips on mistakes such as `Did you mean ...?` |
+| Plugins | Drop a Python file in `~/.myshell/plugins` to add commands |
+| Themes | Six themes for the prompt, the editor and the screen |
+| Scripts | `myshell script.msh args`, `-c`, shebang lines and `~/.myshellrc` |
+
+## Keys
 
 | Key | Action |
 | --- | --- |
-| Ctrl+K | Search commands, history, files and actions |
-| Ctrl+R | Search the history |
-| Ctrl+F, Ctrl+P, Ctrl+T | Files, processes, schedule |
-| Ctrl+B | Git panel: stage, diff, commit |
-| Ctrl+O | Aliases, variables and functions |
-| Ctrl+S, Ctrl+Y | Search the output, copy the last output |
-| Ctrl+N, Alt+Left, Alt+Right | New tab, switch tab |
-| Ctrl+G | All keys |
+| `Ctrl+K` | Search commands, history, files and actions |
+| `Ctrl+R` | Search the history |
+| `Ctrl+F` `Ctrl+P` `Ctrl+T` | Files, processes, schedule (also `F2` `F3` `F4`) |
+| `Ctrl+B` | Git panel: stage, diff, commit |
+| `Ctrl+O` | Aliases, variables and functions |
+| `Ctrl+S` `Ctrl+Y` | Search the output, copy the last output |
+| `Ctrl+N` `Alt+Left` `Alt+Right` | New tab, switch tab |
+| `Ctrl+L` or `clear` | Clear the output |
+| `Ctrl+G` or `F1` | All keys |
+| `Ctrl+Q` | Quit |
+
+## Versions and support
+
+| Part | Supported |
+| --- | --- |
+| myshell | **0.6.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/PyShell/releases). |
+| Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
+| Node.js | 20 and 22 for the full-screen app. Optional. |
+| Linux | Full job control. Tested on Ubuntu. |
+| macOS | Full job control. Tested on the latest macOS. |
+| Windows | Full-screen app and built-in tools. No job control: `&` runs in the foreground. |
+| Terminals | Windows Terminal, iTerm2, GNOME Terminal, Alacritty, kitty and VS Code. Needs a UTF-8 font and true color for the best look. |
+
+### Check your version
+
+```
+myshell --version
+pip show myshell-py
+```
+
+### Upgrade
+
+```
+uv tool upgrade myshell-py
+pipx upgrade myshell-py
+pip install -U myshell-py
+```
 
 ## Plugins
 
 A Python file in `~/.myshell/plugins` adds commands. Run `plugin new hello` to make one.
-
-## Install and run
-
-    uvx myshell-py                   run without installing
-    uv tool install myshell-py       install it
-    pip install myshell-py
-
-The package is `myshell-py`. It installs the commands `myshell` and `myshell-py`.
-
-From a clone:
-
-    python shell.py                  interactive shell
-    python shell.py -c "echo hi"     run one command string
-    python shell.py script.sh a b    run a script. $1 is a, $2 is b
-    python -m myshell                same thing, as a package
-    python -m myshell --tui          the full-screen app
-    uv run myshell                   uses pyproject.toml
-
-`myshell -c 'cmd' NAME ARG...` sets `$0` to NAME and `$1...` to the ARGs.
-
-## Run the tests
-
-    pip install -e ".[dev]"
-    python -m pytest
-    python -m pyflakes myshell tests
-
-With uv: `uv run --extra dev pytest`.
-
-## Release
-
-    uv build                         writes dist/*.whl and dist/*.tar.gz
-    uv publish                       needs a PyPI token or trusted publishing
-
-Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which builds and publishes with trusted publishing. Add the repository as a trusted publisher on pypi.org first (project `myshell`, workflow `release.yml`, environment `pypi`). Bump `version` in `pyproject.toml` before each release. If the name `myshell` is taken when you publish, change `name` in `pyproject.toml`. The command stays `myshell`.
-
-## Features
-
-Commands and operators
-- Pipes: `a | b`
-- Lists: `a; b`, `a && b`, `a || b`
-- Background jobs: `a &`
-- Comments with `#`
-
-Quoting and expansion
-- Single quotes, double quotes and backslash escapes
-- Variables: `$X`, `${X}`, `$?`, `$$`, and `$0 $1 ... $# $@ $*`
-- Parameter expansion: `${X:-default}` `${X:=v}` `${X:?msg}` `${X:+alt}` `${#X}` `${X%.txt}` `${X%%p}` `${X#p}` `${X##p}` `${X/old/new}` `${X//old/new}` `${X:off:len}` `${X^^}` `${X,,}`
-- Brace expansion: `file.{txt,md}`, `{1..5}`, `{a..e}`, `{01..10}`, `{1..10..2}`
-- Command substitution: `$(cmd)` and backticks
-- Arithmetic: `$((1 + 2 * x))`, including `+=`, `?:`, hex and octal
-- Word splitting, globbing (`*`, `?`, `[ab]`) and tilde (`~`)
-- Assignments: `NAME=value`, and `NAME=value cmd` for one command
-
-Redirection
-- `< > >> 2> 2>> &> &>>`
-- `2>&1` and `1>&2`, applied left to right
-- Here-strings: `<<<`
-- Here-documents: `<<EOF` and `<<-EOF`. A quoted delimiter such as `<<'EOF'` turns expansion off.
-
-Control flow
-- `if`, `elif`, `else`, `fi`
-- `while`, `until`, `for NAME in WORDS`, with `do` and `done`. A bare `for x; do` loops over `"$@"`.
-- `case WORD in a|b) ...;; *.txt) ...;; *) ...;; esac`
-- Functions: `name() { ...; }` or `function name { ...; }`, with `$1`, `$@`, `$#`, `return` and `local`
-- Groups: `{ a; b; }`
-- `break N` and `continue N`
-- Blocks work on one line or across many lines
-
-Builtins
-- `echo` (with `-n -e -E`), `pwd cd exit alias unalias type which export unset source .`
-- `read` (`-r -p -d -n`), `printf` (`-v`), `set` (`-e -u -x`, `-o`, `--`), `shift local return`
-- `env` (`-i -u NAME=value`), `exec`, `trap` (EXIT, INT, TERM, HUP, USR1, USR2)
-- `true false :`
-- `jobs fg bg wait`
-- `test` and `[ ]`: file, string and number checks, and `!`
-- `history`: `N`, `-c`, `-d N`, `-w [file]`, `-r [file]`
-- `guide`: lessons, cheat sheet and tips
-- `kill [-s SIGNAL | -SIGNAL] PID|%JOB`, `kill -l`: stop a process or a job. On Windows every signal ends the process.
-- `edit FILE`: a small full-screen editor. `^S` saves, `^X` exits, `^W` finds, `^N` finds the next match, `^G` goes to a line, `^Z` undoes. `nano` runs the same editor when your system has no `nano`.
-- `cron` and `at`: scheduled tasks, see Scheduler below
-
-Commands that work on every system
-- `ls cat head tr sleep mkdir rm cp mv touch wc grep ps top nano` are built in. A real program of the same name on your PATH wins, so on Linux and macOS you still get GNU or BSD tools. Where there is none (plain Windows), the built-in one runs. Set `MYSHELL_PORTABLE=1` to always use the built-in ones.
-- They also work in pipes and `$(...)` without fork. This is what makes Pip's lessons run on Windows.
-
-Interactive use
-- Job control: Ctrl+C, Ctrl+Z, `fg`, `bg`
-- Tab completion for commands, paths and function names
-- With `prompt_toolkit`: Ctrl+R reverse search, grey suggestion from history (Right arrow or End takes it), colors (green known command, red unknown, yellow strings, cyan variables). `MYSHELL_EDITOR=basic` turns it off.
-- After a command that takes longer than 2 seconds the shell prints `took 3.2s`. Set `SLOW_COMMAND_SECS` to change the limit, or to `off`.
-- Traps: `trap 'cmd' EXIT` runs when the shell ends
-- History saved in `~/.custom_shell_history`, limited to 1000 entries
-- Startup file `~/.myshellrc`. `myshell --norc` skips it, `myshell --rcfile FILE` or `MYSHELLRC=FILE` reads another one.
-- Prompt set with `PS1`. Continuation lines use `PS2`.
 
 ## Pip, the guide
 
@@ -216,7 +222,7 @@ Example `~/.myshellrc`:
     PS2='more> '
     alias ll='ls -l'
 
-## Full-screen app
+## Full-screen app details
 
     myshell            starts it when Node.js 20 or newer is installed
 
@@ -239,6 +245,66 @@ Commands: Enter runs, Up and Down walk the history, Tab completes, Right accepts
 Files: Enter opens a folder or edits a file, `h` goes up, `i` puts the name on the command line, `.` shows hidden files.
 Processes: `x` stops the process, `X` force kills it, `s` changes the sort.
 Schedule: `a` adds a task, `d` removes it, `r` runs a cron task now.
+
+## Shell reference
+
+Commands and operators
+- Pipes: `a | b`
+- Lists: `a; b`, `a && b`, `a || b`
+- Background jobs: `a &`
+- Comments with `#`
+
+Quoting and expansion
+- Single quotes, double quotes and backslash escapes
+- Variables: `$X`, `${X}`, `$?`, `$$`, and `$0 $1 ... $# $@ $*`
+- Parameter expansion: `${X:-default}` `${X:=v}` `${X:?msg}` `${X:+alt}` `${#X}` `${X%.txt}` `${X%%p}` `${X#p}` `${X##p}` `${X/old/new}` `${X//old/new}` `${X:off:len}` `${X^^}` `${X,,}`
+- Brace expansion: `file.{txt,md}`, `{1..5}`, `{a..e}`, `{01..10}`, `{1..10..2}`
+- Command substitution: `$(cmd)` and backticks
+- Arithmetic: `$((1 + 2 * x))`, including `+=`, `?:`, hex and octal
+- Word splitting, globbing (`*`, `?`, `[ab]`) and tilde (`~`)
+- Assignments: `NAME=value`, and `NAME=value cmd` for one command
+
+Redirection
+- `< > >> 2> 2>> &> &>>`
+- `2>&1` and `1>&2`, applied left to right
+- Here-strings: `<<<`
+- Here-documents: `<<EOF` and `<<-EOF`. A quoted delimiter such as `<<'EOF'` turns expansion off.
+
+Control flow
+- `if`, `elif`, `else`, `fi`
+- `while`, `until`, `for NAME in WORDS`, with `do` and `done`. A bare `for x; do` loops over `"$@"`.
+- `case WORD in a|b) ...;; *.txt) ...;; *) ...;; esac`
+- Functions: `name() { ...; }` or `function name { ...; }`, with `$1`, `$@`, `$#`, `return` and `local`
+- Groups: `{ a; b; }`
+- `break N` and `continue N`
+- Blocks work on one line or across many lines
+
+Builtins
+- `echo` (with `-n -e -E`), `pwd cd exit alias unalias type which export unset source .`
+- `read` (`-r -p -d -n`), `printf` (`-v`), `set` (`-e -u -x`, `-o`, `--`), `shift local return`
+- `env` (`-i -u NAME=value`), `exec`, `trap` (EXIT, INT, TERM, HUP, USR1, USR2)
+- `true false :`
+- `jobs fg bg wait`
+- `test` and `[ ]`: file, string and number checks, and `!`
+- `history`: `N`, `-c`, `-d N`, `-w [file]`, `-r [file]`
+- `guide`: lessons, cheat sheet and tips
+- `kill [-s SIGNAL | -SIGNAL] PID|%JOB`, `kill -l`: stop a process or a job. On Windows every signal ends the process.
+- `edit FILE`: a small full-screen editor. `^S` saves, `^X` exits, `^W` finds, `^N` finds the next match, `^G` goes to a line, `^Z` undoes. `nano` runs the same editor when your system has no `nano`.
+- `cron` and `at`: scheduled tasks, see Scheduler below
+
+Commands that work on every system
+- `ls cat head tr sleep mkdir rm cp mv touch wc grep ps top nano` are built in. A real program of the same name on your PATH wins, so on Linux and macOS you still get GNU or BSD tools. Where there is none (plain Windows), the built-in one runs. Set `MYSHELL_PORTABLE=1` to always use the built-in ones.
+- They also work in pipes and `$(...)` without fork. This is what makes Pip's lessons run on Windows.
+
+Interactive use
+- Job control: Ctrl+C, Ctrl+Z, `fg`, `bg`
+- Tab completion for commands, paths and function names
+- With `prompt_toolkit`: Ctrl+R reverse search, grey suggestion from history (Right arrow or End takes it), colors (green known command, red unknown, yellow strings, cyan variables). `MYSHELL_EDITOR=basic` turns it off.
+- After a command that takes longer than 2 seconds the shell prints `took 3.2s`. Set `SLOW_COMMAND_SECS` to change the limit, or to `off`.
+- Traps: `trap 'cmd' EXIT` runs when the shell ends
+- History saved in `~/.custom_shell_history`, limited to 1000 entries
+- Startup file `~/.myshellrc`. `myshell --norc` skips it, `myshell --rcfile FILE` or `MYSHELLRC=FILE` reads another one.
+- Prompt set with `PS1`. Continuation lines use `PS2`.
 
 ## Layout
 
@@ -268,6 +334,21 @@ Schedule: `a` adds a task, `d` removes it, `r` runs a cron task now.
 | `state.py` | variables, aliases, history, status |
 | `compat.py` | platform checks |
 
+## Run the tests
+
+    pip install -e ".[dev]"
+    python -m pytest
+    python -m pyflakes myshell tests
+
+With uv: `uv run --extra dev pytest`.
+
+## Release
+
+    uv build                         writes dist/*.whl and dist/*.tar.gz
+    uv publish                       needs a PyPI token or trusted publishing
+
+Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which builds and publishes with trusted publishing. Add the repository as a trusted publisher on pypi.org first (project `myshell`, workflow `release.yml`, environment `pypi`). Bump `version` in `pyproject.toml` before each release. If the name `myshell` is taken when you publish, change `name` in `pyproject.toml`. The command stays `myshell`.
+
 ## Limits
 
 - Only file descriptors 0, 1 and 2 are redirected.
@@ -277,3 +358,11 @@ Schedule: `a` adds a task, `d` removes it, `r` runs a cron task now.
 - `test` has no `-a`, `-o` or parentheses.
 - On Windows there is no job control: `&` runs in the foreground and `fg`, `bg` and `wait` are unavailable. Pipelines that include built-in commands run one stage after the other, with each stage's output held in memory.
 - Signal traps run at the next command boundary, not in the middle of a command.
+
+## Contributing
+
+Issues and pull requests are welcome. Run `python -m pytest` and `python -m pyflakes myshell tests` before you open one. For the screen, run `cd ui && npm ci && npm test`.
+
+## License
+
+Free to use, copy, modify and share under the [Myshell License](LICENSE). You may not sell the software or sublicense it.

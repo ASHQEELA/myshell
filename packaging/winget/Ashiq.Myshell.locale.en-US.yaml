@@ -1,9 +1,10 @@
 PackageIdentifier: Ashiq.Myshell
-PackageVersion: 0.5.0
+PackageVersion: 0.6.0
 PackageLocale: en-US
 Publisher: Ashiq
 PackageName: myshell
-License: MIT
+License: Myshell License
+LicenseUrl: https://github.com/ASHQEELA/myShell/blob/main/LICENSE
 ShortDescription: A Unix-style shell written in Python, with a full-screen app and a guide called Pip.
 Tags:
   - shell

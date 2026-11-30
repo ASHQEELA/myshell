@@ -176,7 +176,7 @@ export function schedRows(s: State, c: Controller, p: Palette, width: number, he
   items.forEach((t, i) => {
     const sel = i === s.sched.index;
     const rowBg = sel && focused ? p.selectBg : bg;
-    const when = pad(t.when, 9);
+    const when = pad(t.when, 11);
     rows.push([
       { t: `${t.kind === 'cron' ? '↻' : '⏲'} `, c: p.info, bg: rowBg },
       { t: when, c: p.warn, bg: rowBg },

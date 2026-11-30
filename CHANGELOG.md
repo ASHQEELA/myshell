@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/PyShell/releases).
+
+## 0.6.0
+
+License
+- The project now uses the Myshell License. It allows use, copying, changes and sharing. It does not allow selling or sublicensing.
+
+Full-screen app
+- `clear` and `cls` commands.
+- New README with screenshots, install table and version table. Project links and classifiers for PyPI.
+
+Fixes
+- Mouse reports no longer print into the command line on Windows.
+- The help screen scrolls, stops at both ends and no longer locks the other panels.
+- The Schedule panel keeps a gap between the next run time and the cron text.
+- `kill %N` on macOS no longer reports a failure when the job already ended.
+- Windows output keeps `\n` line endings.
+- The screen tests install the project first, so they pass in CI.
+
+## 0.5.0
+
+Full-screen app
+- New default screen built with TypeScript and Ink. The Python shell runs as its engine.
+- Four panels: Commands, Files, Processes and Schedule. Git panel (`Ctrl+B`) and variables panel (`Ctrl+O`).
+- Search palette (`Ctrl+K`) for commands, history, files and actions.
+- Mouse: click to focus, wheel to scroll, double click a file to open it.
+- Tabs (`Ctrl+N`, `Alt+Left`, `Alt+Right`), output search (`Ctrl+S`), copy last output (`Ctrl+Y`).
+- Live CPU and memory in the header. Themes with a preview.
+- Pip the guide runs inside the app, with an original mascot.
+
+Shell
+- Plugins in `~/.myshell/plugins`. `plugin new NAME` makes one.
+- Fast process list on Windows.
+
+Packaging
+- Single-file builds for Windows, macOS and Linux, attached to each release.
+- Scoop, winget and Homebrew files in `packaging/`.
+- CI runs the screen tests on Ubuntu and Windows with Node 20 and 22.
