@@ -1,0 +1,130 @@
+name: Packages
+
+# After the single files are on the release, update the Scoop bucket and the Homebrew tap.
+# One-time setup: create the repositories ASHQEELA/scoop-bucket and ASHQEELA/homebrew-tap,
+# then add a repository secret named PACKAGES_TOKEN (see packaging/README.md).
+on:
+  workflow_run:
+    workflows: ["Executables"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag such as v0.6.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Find the release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+      version: ${{ steps.t.outputs.version }}
+    steps:
+      - id: t
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          tag="${INPUT_TAG:-$RUN_TAG}"
+          case "$tag" in v[0-9]*) ;; *) echo "not a version tag: $tag"; exit 1;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  scoop:
+    name: Scoop bucket
+    needs: tag
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
+      PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - name: Check the token
+        run: test -n "$PACKAGES_TOKEN" || { echo "Add the PACKAGES_TOKEN secret first. See packaging/README.md."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          repository: ASHQEELA/scoop-bucket
+          token: ${{ secrets.PACKAGES_TOKEN }}
+          path: bucket-repo
+      - name: Download the hashes
+        run: curl -fsSL -o SHA256SUMS.txt "https://github.com/ASHQEELA/myshell/releases/download/$TAG/SHA256SUMS.txt"
+      - name: Write the manifest
+        run: |
+          mkdir -p bucket-repo/bucket
+          python3 main/.github/scripts/update_scoop.py main/packaging/scoop/myshell.json bucket-repo/bucket/myshell.json "$TAG" SHA256SUMS.txt
+      - name: Push
+        working-directory: bucket-repo
+        run: |
+          git config user.name "myshell release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "nothing to change"; exit 0; }
+          git commit -m "myshell ${TAG#v}"
+          git push
+
+  homebrew:
+    name: Homebrew tap
+    needs: tag
+    runs-on: macos-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_FROM_API: "1"
+    steps:
+      - name: Check the token
+        run: test -n "$PACKAGES_TOKEN" || { echo "Add the PACKAGES_TOKEN secret first. See packaging/README.md."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          repository: ASHQEELA/homebrew-tap
+          token: ${{ secrets.PACKAGES_TOKEN }}
+          path: tap-repo
+      - name: Wait for PyPI and read the hash
+        run: |
+          for i in $(seq 1 40); do
+            sha=$(curl -fsSL "https://pypi.org/pypi/myshell-py/$VERSION/json" 2>/dev/null \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(u["digests"]["sha256"] for u in d["urls"] if u["packagetype"]=="sdist"))' 2>/dev/null) && [ -n "$sha" ] && break
+            echo "PyPI has no $VERSION yet. Waiting ($i of 40)"
+            sleep 30
+          done
+          test -n "$sha" || { echo "myshell-py $VERSION never appeared on PyPI"; exit 1; }
+          echo "SDIST_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Write the formula
+        run: |
+          mkdir -p tap-repo/Formula
+          python3 main/.github/scripts/update_formula.py main/packaging/homebrew/myshell-py.rb tap-repo/Formula/myshell-py.rb "$VERSION" "$SDIST_SHA"
+      - name: Fill in the dependencies
+        run: |
+          taps="$(brew --repository)/Library/Taps/ashqeela"
+          mkdir -p "$taps"
+          ln -s "$PWD/tap-repo" "$taps/homebrew-tap"
+          brew update-python-resources ashqeela/tap/myshell-py
+      - name: Install and test it
+        run: |
+          brew install --build-from-source ashqeela/tap/myshell-py
+          brew test ashqeela/tap/myshell-py
+      - name: Push
+        working-directory: tap-repo
+        run: |
+          git config user.name "myshell release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "nothing to change"; exit 0; }
+          git commit -m "myshell-py ${VERSION}"
+          git push
