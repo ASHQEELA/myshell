@@ -58,7 +58,7 @@ jobs:
           token: ${{ secrets.PACKAGES_TOKEN }}
           path: bucket-repo
       - name: Download the hashes
-        run: curl -fsSL -o SHA256SUMS.txt "https://github.com/ASHQEELA/myshell/releases/download/$TAG/SHA256SUMS.txt"
+        run: curl -fsSL -o SHA256SUMS.txt "https://github.com/ASHQEELA/PyShell/releases/download/$TAG/SHA256SUMS.txt"
       - name: Write the manifest
         run: |
           mkdir -p bucket-repo/bucket
@@ -114,6 +114,7 @@ jobs:
           taps="$(brew --repository)/Library/Taps/ashqeela"
           mkdir -p "$taps"
           ln -s "$PWD/tap-repo" "$taps/homebrew-tap"
+          brew trust ashqeela/tap || true
           brew update-python-resources ashqeela/tap/myshell-py
       - name: Install and test it
         run: |
