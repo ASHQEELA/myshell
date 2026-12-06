@@ -27,6 +27,7 @@ const GOTO: Record<number, PanelName> = { 2: 'files', 3: 'procs', 4: 'cron' };
 
 /** Run a function key. Returns true when it was one. */
 export function handleFunctionKey(c: Controller, n: number): void {
+  if (c.app) return c.app.fkey?.(n);
   if (n === 1) c.toggleHelp();
   else if (n === 5) c.focus('cmd');
   else if (GOTO[n]) c.focus(GOTO[n] as PanelName);
@@ -42,6 +43,12 @@ export function isMouseReport(input: string): boolean {
 export function handleKey(c: Controller, s: State, ev: KeyEvent): void {
   const { input } = ev;
   if (input.startsWith('\x1b')) return; // an escape sequence we do not know
+  if (c.app) {
+    if (ev.ctrl && input === 'q') return c.quitAll();
+    if (c.app.key(ev)) c.closeApp();
+    else c.store.set((st) => ({ appTick: st.appTick + 1 }));
+    return;
+  }
   // keys that work everywhere
   if (ev.ctrl && input === 'q') return c.quitAll();
   if (ev.ctrl && input === 'n' && !s.palette.open) return void c.runAction('tab-new');

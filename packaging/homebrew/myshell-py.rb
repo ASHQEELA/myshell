@@ -7,7 +7,7 @@ class MyshellPy < Formula
   sha256 "REPLACE_WITH_SHA256_OF_THE_PYPI_SOURCE_FILE"
   license :cannot_represent
 
-  depends_on "python@3.14"
+  depends_on "python@3.13"
   depends_on "node" => :recommended # the full-screen app needs Node.js 20 or newer
 
   # Run `brew update-python-resources myshell` to fill in the packages below.

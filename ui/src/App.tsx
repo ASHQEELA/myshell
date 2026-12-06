@@ -5,7 +5,7 @@ import { computeLayout } from './layout.js';
 import { paletteFor } from './theme.js';
 import { fitRow, type Row } from './text.js';
 import { RowsView, RowView, frame } from './components/rows.js';
-import { commandRows, fileRows, footer, envRows, gitRows, header, helpRows, paletteRows, procRows, schedRows, tabSpans } from './components/panes.js';
+import { appFooter, commandRows, fileRows, footer, envRows, gitRows, header, helpRows, paletteRows, procRows, schedRows, tabSpans } from './components/panes.js';
 import type { Tabs } from './tabs.js';
 
 function tabLabel(st: { cwd: string }): string {
@@ -69,7 +69,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
         tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get()))).forEach(([a, b], i) => { if (col >= a && col <= b) tabs.go(i); });
       }
       for (const m of text.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
-        if (m[4] === 'M') void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]));
+        void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]), m[4] === 'm');
       }
     };
     raw?.on('input', onRaw);
@@ -113,12 +113,15 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   blocks.cron = mk('cron', 'Schedule', '', (w, h, f) => schedRows(s, controller, p, w, h, f));
 
   const right = g.procs && g.cron && !s.zoom;
+  const app = controller.app;
   const bar = (row: Row): Row => fitRow(row, cols, { t: ' ', bg: p.appBg });
   return (
     <Box flexDirection="column" width={cols} height={rows}>
       <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active }))} />
       <Box flexDirection="row" width={cols} height={rows - 2}>
-        {s.palette.open ? (
+        {app ? (
+          <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />
+        ) : s.palette.open ? (
           <RowsView width={cols} rows={frame(paletteRows(s, p, cols - 2, rows - 4), cols, rows - 2, s.palette.mode === 'history' ? 'History' : s.palette.mode === 'theme' ? 'Theme' : 'Search', true, p, 'Enter use  Esc close')} />
         ) : s.zoom ? blocks[s.zoom] : (
           <>
@@ -128,7 +131,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
           </>
         )}
       </Box>
-      <RowView row={bar(footer(s, p, cols))} />
+      <RowView row={bar(app ? appFooter(s, p, cols, app.keys()) : footer(s, p, cols))} />
     </Box>
   );
 }

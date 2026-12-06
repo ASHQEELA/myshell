@@ -5,6 +5,10 @@ import type { ProcInfo } from './protocol.js';
 import { rank } from './fuzzy.js';
 import { Store, type PaletteItem, type PanelName, type SortMode, type State, type Tone } from './store.js';
 import { quote } from './text.js';
+import type { App, AppHost, AppKind } from './apps/base.js';
+import { DrawApp } from './apps/draw.js';
+import { CodeApp } from './apps/code.js';
+import { MailApp } from './apps/mail.js';
 
 const LOG_LIMIT = 400;
 export const PANELS: PanelName[] = ['cmd', 'files', 'procs', 'cron'];
@@ -30,6 +34,9 @@ export interface Deps {
 
 /** Everything the screen does. The React parts only draw the store and forward keys here. */
 export class Controller {
+  /** The full-screen program that is open, if any. */
+  app: App | null = null;
+
   constructor(public store: Store, private deps: Deps) {}
 
   private get s(): State {
@@ -38,6 +45,11 @@ export class Controller {
 
   say(text: string, tone: Tone = 'muted'): void {
     this.store.set({ message: { text, tone } });
+    if (text && this.app) {
+      // inside a program the key hints matter more, so a message fades after a few seconds
+      const t = setTimeout(() => { if (this.s.message.text === text) this.store.set({ message: { text: '', tone: 'muted' } }); }, 5000);
+      t.unref?.();
+    }
   }
 
   // ---- start up
@@ -97,6 +109,8 @@ export class Controller {
     const history = this.s.history[this.s.history.length - 1] === line ? this.s.history : [...this.s.history, line];
     this.store.set({ history, histPos: -1, draft: '' });
     if (line === 'clear' || line === 'cls') return this.clearLog();
+    const launch = parseAppLine(line);
+    if (launch) return this.openApp(launch.kind, launch.args);
     const cmdId = this.addEntry('cmd', line);
     if (this.needsTerminal(line)) {
       const status = await this.deps.runInTerminal(line.replace(/^!/, ''), this.s.cwd);
@@ -536,7 +550,46 @@ export class Controller {
 
   // ---- mouse
   /** A press or a wheel turn. x and y count from 1. */
-  async mouse(x: number, y: number, button: number): Promise<void> {
+  // ---- the small programs: draw, code and mail
+
+  private appHost(): AppHost {
+    return {
+      engine: this.deps.engine,
+      cwd: () => this.s.cwd,
+      say: (text, tone = 'muted') => this.say(text, tone),
+      changed: () => this.store.set((s) => ({ appTick: s.appTick + 1 })),
+      copy: this.deps.copy,
+    };
+  }
+
+  openApp(kind: AppKind, args: string[] = []): void {
+    const host = this.appHost();
+    const cols = this.deps.columns();
+    const rows = this.deps.rows?.() ?? 24;
+    if (kind === 'draw') {
+      const size = args.map((a) => /^(\d{1,3})x(\d{1,3})$/i.exec(a)).find(Boolean);
+      const file = args.find((a) => !/^\d+x\d+$/i.test(a)) ?? '';
+      this.app = new DrawApp(host, file, size ? { w: Math.max(2, Number(size[1])), h: Math.max(2, Number(size[2])) } : undefined, cols - 2, rows - 4);
+    } else if (kind === 'code') this.app = new CodeApp(host, args[0] ?? '');
+    else this.app = new MailApp(host);
+    this.store.set({ app: kind, popup: null, find: { open: false, query: '', index: 0, total: 0 }, help: false });
+    this.say('', 'muted');
+  }
+
+  closeApp(): void {
+    this.app?.dispose?.();
+    this.app = null;
+    this.store.set({ app: null });
+    this.say('');
+    void this.refreshFiles().catch(() => undefined);
+  }
+
+  async mouse(x: number, y: number, button: number, release = false): Promise<void> {
+    if (this.app) {
+      // the frame takes one cell on each side, and the header and its top edge take two rows
+      if (!(y === 1 && !release)) { this.app.mouse(x - 2, y - 3, button, release); this.store.set((s) => ({ appTick: s.appTick + 1 })); return; }
+    }
+    if (release) return;
     if (this.s.palette.open) return;
     const cols = this.deps.columns();
     const rows = this.deps.rows?.() ?? 24;
@@ -809,4 +862,15 @@ export function commonPrefix(items: string[]): string {
   let prefix = items[0] as string;
   for (const it of items) while (!it.startsWith(prefix)) prefix = prefix.slice(0, -1);
   return prefix;
+}
+
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail' };
+
+/** `draw art.png 40x20`, `code main.py` and `mail` open a program. A pipe or a list means a normal command. */
+export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
+  const m = /^(draw|code|mail)(?:\s+(.*))?$/.exec(line.trim());
+  if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
+  const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
+  if (m[1] === 'mail' && args.length) return null; // mail send and friends run as commands
+  return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

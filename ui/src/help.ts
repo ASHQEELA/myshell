@@ -20,6 +20,11 @@ export const HELP: Array<[string, string]> = [
   ['Tab h l', 'aliases, variables, functions'], ['j k', 'choose'], ['e Enter', 'change it on the command line'], ['a', 'add'], ['d', 'remove'],
   ['Schedule', ''],
   ['a', 'add a task'], ['d', 'remove'], ['r', 'run a cron task now'],
+  ['Programs (type the name)', ''],
+  ['draw [file] [40x20]', 'block art with the mouse. Save as png, svg, txt or ans'],
+  ['code FILE', 'editor with colors. Ctrl+R runs the file and shows the output'],
+  ['mail', 'send and read mail. Press s to add your account'],
+  ['Esc', 'leave a program. Ctrl+Q quits myshell'],
 ];
 
 // Programs that need the real terminal. The screen steps aside while they run.

@@ -1,3 +1,4 @@
+import type { AppKind } from './apps/base.js';
 import type { AtTask, CronTask, FileEntry, GitFile, ProcInfo } from './protocol.js';
 
 export type PanelName = 'cmd' | 'files' | 'procs' | 'cron' | 'git' | 'env';
@@ -59,6 +60,8 @@ export interface State {
   find: { open: boolean; query: string; index: number; total: number };
   sys: { cpu: number[]; mem: number | null };
   mouse: boolean;
+  app: AppKind | null;
+  appTick: number;
   exited: number | null;
 }
 
@@ -77,7 +80,7 @@ export function initialState(): State {
     git: { repo: false, error: '', branch: '', ahead: 0, behind: 0, files: [], index: 0, diff: [], diffFor: '', diffScroll: 0, truncated: false },
     palette: { open: false, mode: 'all', query: '', items: [], index: 0 },
     env: { section: 'aliases', aliases: [], vars: [], funcs: [], index: 0 },
-    popup: null, find: { open: false, query: '', index: 0, total: 0 }, sys: { cpu: [], mem: null }, mouse: true,
+    popup: null, find: { open: false, query: '', index: 0, total: 0 }, sys: { cpu: [], mem: null }, mouse: true, app: null, appTick: 0,
     exited: null,
   };
 }

@@ -11,7 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class Client:
     def __init__(self, cwd):
-        env = dict(os.environ, PYTHONPATH=ROOT, MYSHELLRC=os.path.join(str(cwd), "none"))
+        env = dict(os.environ, PYTHONPATH=ROOT, MYSHELLRC=os.path.join(str(cwd), "none"),
+                   HOME=str(cwd), USERPROFILE=str(cwd))
         self.p = subprocess.Popen([sys.executable, "-m", "myshell", "--rpc", "--norc"],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
                                   cwd=str(cwd), env=env)
@@ -140,3 +141,13 @@ def test_env_list_shows_aliases_variables_and_functions(client):
     assert {"name": "ll", "value": "ls -l"} in res["aliases"]
     assert any(v["name"] == "MYVAR" and not v["exported"] for v in res["vars"])
     assert "f" in res["functions"]
+
+
+def test_mail_methods_answer_with_plain_messages(client):
+    msg, _ = client.ask("mail_config", address="me@gmail.com")
+    assert msg["result"]["configured"] is False
+    assert msg["result"]["preset"]["smtp_host"] == "smtp.gmail.com"
+    msg, _ = client.ask("mail_send", to="bob@example.com", subject="s", body="b")
+    assert msg["error"].startswith("Mail is not set up")
+    msg, _ = client.ask("mail_setup", values={"address": "oops"}, password="x")
+    assert "full address" in msg["error"]

@@ -266,6 +266,15 @@ export function footer(s: State, p: Palette, width: number): Row {
   return row;
 }
 
+/** The footer while a program is open: its message, or its keys. */
+export function appFooter(s: State, p: Palette, width: number, keys: Array<[string, string]>): Row {
+  const a = p.appBg;
+  if (s.message.text) return [{ t: ' ' + truncate(s.message.text, Math.max(10, width - 4)), c: TONE(p)[s.message.tone], bg: a }];
+  const row: Row = [];
+  for (const [k, d] of keys) row.push({ t: ' ' + k, c: p.accent, bg: a, b: true }, { t: ' ' + d + ' ', c: p.muted, bg: a });
+  return row;
+}
+
 export { computeLayout };
 
 export function gitRows(s: State, p: Palette, width: number, height: number, focused: boolean): Row[] {

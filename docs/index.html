@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>myshell Docs</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#12161c">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky left index, one reading column, reference tables scroll inside their own box. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --fg: #1d232b; --muted: #5a6573; --line: #dde2e9;
+  --accent: #2456c7; --accent-soft: #e6edfb; --on-accent: #ffffff; --shadow: rgba(36, 86, 199, .28); --code-bg: #eef1f5; --code-fg: #17202b; --note: #fff6dc; --note-line: #e6c867;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161c; --panel: #181d25; --fg: #e3e8ef; --muted: #98a3b2; --line: #2a323d;
+  --accent: #7ea6ff; --accent-soft: #1d2a45; --on-accent: #0d1626; --shadow: rgba(126, 166, 255, .30); --code-bg: #1e252f; --code-fg: #dbe4f0; --note: #2b2616; --note-line: #7a6a2c; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12161c; --panel: #181d25; --fg: #e3e8ef; --muted: #98a3b2; --line: #2a323d;
+  --accent: #7ea6ff; --accent-soft: #1d2a45; --on-accent: #0d1626; --shadow: rgba(126, 166, 255, .30); --code-bg: #1e252f; --code-fg: #dbe4f0; --note: #2b2616; --note-line: #7a6a2c; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; }
+a { color: var(--accent); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 12px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+.brand span { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+.ver { font-family: var(--font-mono); font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+.brand { white-space: nowrap; }
+@media (max-width: 480px) { .ver { display: none; } .top { gap: 6px; } .top .tool { padding: 5px 8px; } .brand { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 340px) { .top .menu-btn { padding: 5px 7px; } .top a.tool { display: none; } }
+html, body { overflow-x: clip; }
+.spacer { flex: 1; }
+.src { margin: 12px 0 0; font-size: 14px; }
+a.tool, button.tool { font: inherit; text-decoration: none; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+a.tool { display: inline-flex; align-items: center; }
+a.tool:hover, button.tool:hover { border-color: var(--accent); color: var(--accent); }
+.wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; max-width: 1120px; margin: 0 auto;
+  padding-block: 28px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.side { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow-y: auto; font-size: 14px; padding-right: 8px; }
+.ngroup { margin-bottom: 18px; }
+.nlabel { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+nav.side a { display: block; text-decoration: none; color: var(--fg); padding: 3px 10px; border-left: 2px solid var(--line); }
+nav.side a:hover { color: var(--accent); }
+nav.side a.on { border-left-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.search { margin-bottom: 16px; }
+.search input { width: 100%; font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.subs { display: none; margin: 2px 0 6px 12px; }
+.nitem.open .subs, nav.side.searching .subs { display: block; }
+nav.side a.sub { font-size: 13px; color: var(--muted); padding: 2px 10px; }
+nav.side a.sub.on { color: var(--accent); background: none; font-weight: 500; border-left-color: var(--accent); }
+.nnone { color: var(--muted); font-size: 14px; padding: 4px 10px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pager a { display: block; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; min-width: 0; max-width: 48%; color: var(--fg); font-weight: 500; }
+.pager a:hover { border-color: var(--accent); color: var(--accent); }
+.pager small { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+.pager .next { text-align: right; margin-left: auto; }
+main { min-width: 0; }
+.hero { padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 400px); gap: 24px; align-items: center; }
+.hero-text { min-width: 0; }
+.scene { height: 240px; min-width: 0; }
+.scene canvas { display: block; width: 100%; height: 100%; }
+.hero h1 { font-family: var(--font-display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -0.02em; text-wrap: balance; }
+.hero p { color: var(--muted); font-size: 18px; max-width: 60ch; margin: 0 0 16px; }
+.hero .code { max-width: 520px; }
+section { padding-top: 28px; }
+.routed section:not(.active) { display: none; }
+h2 { font-family: var(--font-display); font-size: 27px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-size: 18px; margin: 26px 0 8px; }
+p, li { max-width: 72ch; }
+ul { padding-left: 22px; }
+li { margin: 4px 0; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); color: var(--code-fg); padding: 1px 5px; border-radius: 4px; }
+.code { position: relative; margin: 12px 0; }
+.code pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; display: block; white-space: pre; }
+.copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.tbl { overflow-x: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th { text-align: left; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--code-bg); }
+td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+td code { white-space: pre-wrap; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+.facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.facts b { display: block; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.callout, .note { background: var(--note); border: 1px solid var(--note-line); border-radius: 8px; padding: 10px 14px; margin: 14px 0; max-width: 72ch; }
+.note { margin: 6px 0 14px; font-size: 14.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-family: var(--font-mono); font-size: 13px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 2px 11px; }
+pre.mermaid { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; text-align: center; }
+@media (max-width: 820px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .scene { height: 190px; }
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  nav.side { position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 86vw); align-self: stretch; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+    background: var(--panel); border-right: 1px solid var(--line); box-shadow: 0 0 40px rgba(0,0,0,.25);
+    padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
+    transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+  body.menu-open nav.side { transform: none; visibility: visible; transition: transform .2s ease; }
+  .backdrop { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.45); }
+  nav.side a { font-size: 15px; padding: 6px 10px; }
+  td:first-child { white-space: normal; }
+}
+.menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+.menu-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+@media (min-width: 821px) {
+  .wrap { transition: grid-template-columns .22s ease, gap .22s ease; }
+  nav.side { transition: opacity .18s ease, visibility 0s; min-width: 0; }
+  body.nav-closed .wrap { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+  body.nav-closed nav.side { opacity: 0; visibility: hidden; overflow: hidden; pointer-events: none; transition: opacity .12s ease, visibility 0s linear .12s; }
+  body.no-anim .wrap, body.no-anim nav.side { transition: none !important; }
+}
+.backdrop[hidden], .hero[hidden] { display: none; }
+.mbanner { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 14px; }
+.mbanner[hidden] { display: none; }
+.mbanner a { font-weight: 600; }
+.mbanner button { margin-left: auto; font: inherit; font-size: 20px; line-height: 1; color: var(--muted); background: none; border: 0; padding: 4px 8px; cursor: pointer; }
+.backdrop { position: fixed; inset: 0; }
+@media (min-width: 821px) { .backdrop { display: none !important; } }
+.drawer-head { display: none; }
+@media (max-width: 820px) { .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-family: var(--font-display); font-weight: 700; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } nav.side { transition: none !important; } }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Buttons and hover effects. Hover lifts only on devices with a mouse. Touch gets a press effect. */
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 18px; min-height: 44px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn, .tool, .copy, .pager a, nav.side a { -webkit-tap-highlight-color: transparent; transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease, filter .16s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: 0 8px 18px var(--shadow); }
+  .btn.primary:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.1); }
+  a.tool:hover, button.tool:hover { background: var(--accent-soft); transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow); }
+  .copy:hover { background: var(--accent-soft); }
+  .pager a:hover { transform: translateY(-2px); background: var(--accent-soft); box-shadow: 0 8px 18px var(--shadow); }
+  nav.side a:hover { background: var(--accent-soft); }
+}
+.btn:active, a.tool:active, button.tool:active, .copy:active, .pager a:active { transform: scale(.97); box-shadow: none; }
+.btn:focus-visible, .tool:focus-visible, .copy:focus-visible, .pager a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .btn, .tool, .copy, .pager a, nav.side a { transition: none; } .btn:hover, a.tool:hover, button.tool:hover, .pager a:hover, .btn:active, a.tool:active, button.tool:active, .copy:active, .pager a:active { transform: none; } }
+@media (max-width: 480px) { .btns .btn { flex: 1 1 100%; justify-content: center; } }
+</style>
+<div class="mbanner" id="mbanner" hidden><span>On a phone?</span> <a id="mlink" href="mobile.html">Open the mobile version</a><button id="mclose" type="button" aria-label="Dismiss">&times;</button></div>
+<header class="top">
+  <button class="tool menu-btn" id="menu" type="button" aria-controls="sidenav" aria-expanded="false">Menu</button>
+  <div class="brand"><span>$</span> myshell</div><span class="ver">0.2.0</span>
+  <div class="spacer"></div>
+  <a class="tool" href="https://github.com/ASHQEELA/myshell" target="_blank" rel="noopener">GitHub</a>
+  <button class="tool" id="theme" type="button">Theme</button>
+</header>
+<div class="wrap">
+  <div class="backdrop" id="backdrop" hidden></div>
+  <nav class="side" id="sidenav" aria-label="Sections"><div class="drawer-head"><span>Sections</span><button class="tool" id="close-menu" type="button">Close</button></div><div class="search"><label class="sr" for="navq">Filter sections</label><input id="navq" type="search" placeholder="Filter sections" autocomplete="off"></div><div class="ngroup"><div class="nlabel">Start</div><div class="nitem" data-sec="overview"><a class="top-link" href="#overview" data-id="overview" data-text="overview">Overview</a></div><div class="nitem" data-sec="install"><a class="top-link" href="#install" data-id="install" data-text="install and run">Install and run</a><div class="subs"><a class="sub" href="#install-install" data-id="install-install" data-text="install">Install</a><a class="sub" href="#install-windows-setup" data-id="install-windows-setup" data-text="windows setup">Windows setup</a><a class="sub" href="#install-other-ways-to-install" data-id="install-other-ways-to-install" data-text="other ways to install">Other ways to install</a><a class="sub" href="#install-run-from-a-clone" data-id="install-run-from-a-clone" data-text="run from a clone">Run from a clone</a><a class="sub" href="#install-optional-line-editor" data-id="install-optional-line-editor" data-text="optional line editor">Optional line editor</a></div></div><div class="nitem" data-sec="first-steps"><a class="top-link" href="#first-steps" data-id="first-steps" data-text="first steps">First steps</a></div></div><div class="ngroup"><div class="nlabel">Language</div><div class="nitem" data-sec="commands"><a class="top-link" href="#commands" data-id="commands" data-text="commands and operators">Commands and operators</a></div><div class="nitem" data-sec="quoting"><a class="top-link" href="#quoting" data-id="quoting" data-text="quoting and variables">Quoting and variables</a></div><div class="nitem" data-sec="expansion"><a class="top-link" href="#expansion" data-id="expansion" data-text="parameter and brace expansion">Parameter and brace expansion</a><div class="subs"><a class="sub" href="#expansion-parameter-expansion" data-id="expansion-parameter-expansion" data-text="parameter expansion">Parameter expansion</a><a class="sub" href="#expansion-brace-expansion" data-id="expansion-brace-expansion" data-text="brace expansion">Brace expansion</a></div></div><div class="nitem" data-sec="redirection"><a class="top-link" href="#redirection" data-id="redirection" data-text="redirection">Redirection</a></div><div class="nitem" data-sec="control"><a class="top-link" href="#control" data-id="control" data-text="control flow">Control flow</a></div><div class="nitem" data-sec="functions"><a class="top-link" href="#functions" data-id="functions" data-text="functions">Functions</a></div></div><div class="ngroup"><div class="nlabel">Reference</div><div class="nitem" data-sec="builtins"><a class="top-link" href="#builtins" data-id="builtins" data-text="builtin reference">Builtin reference</a><div class="subs"><a class="sub" href="#builtins-shell-options" data-id="builtins-shell-options" data-text="shell options">Shell options</a></div></div><div class="nitem" data-sec="portable"><a class="top-link" href="#portable" data-id="portable" data-text="commands that work everywhere">Commands that work everywhere</a></div></div><div class="ngroup"><div class="nlabel">Using it</div><div class="nitem" data-sec="interactive"><a class="top-link" href="#interactive" data-id="interactive" data-text="interactive use">Interactive use</a><div class="subs"><a class="sub" href="#interactive-editing" data-id="interactive-editing" data-text="editing">Editing</a><a class="sub" href="#interactive-slow-commands" data-id="interactive-slow-commands" data-text="slow commands">Slow commands</a><a class="sub" href="#interactive-startup-and-history" data-id="interactive-startup-and-history" data-text="startup and history">Startup and history</a></div></div><div class="nitem" data-sec="prompt"><a class="top-link" href="#prompt" data-id="prompt" data-text="prompt escapes">Prompt escapes</a><div class="subs"><a class="sub" href="#prompt-themes" data-id="prompt-themes" data-text="themes">Themes</a></div></div><div class="nitem" data-sec="tools"><a class="top-link" href="#tools" data-id="tools" data-text="system tools">System tools</a><div class="subs"><a class="sub" href="#tools-startup-file-and-scripts" data-id="tools-startup-file-and-scripts" data-text="startup file and scripts">Startup file and scripts</a><a class="sub" href="#tools-processes" data-id="tools-processes" data-text="processes">Processes</a><a class="sub" href="#tools-editor" data-id="tools-editor" data-text="editor">Editor</a><a class="sub" href="#tools-scheduler" data-id="tools-scheduler" data-text="scheduler">Scheduler</a></div></div><div class="nitem" data-sec="tui"><a class="top-link" href="#tui" data-id="tui" data-text="full-screen app">Full-screen app</a><div class="subs"><a class="sub" href="#tui-features" data-id="tui-features" data-text="features">Features</a><a class="sub" href="#tui-behavior" data-id="tui-behavior" data-text="behavior">Behavior</a></div></div><div class="nitem" data-sec="plugins"><a class="top-link" href="#plugins" data-id="plugins" data-text="plugins">Plugins</a></div><div class="nitem" data-sec="pip"><a class="top-link" href="#pip" data-id="pip" data-text="pip, the guide">Pip, the guide</a><div class="subs"><a class="sub" href="#pip-lessons" data-id="pip-lessons" data-text="lessons">Lessons</a></div></div></div><div class="ngroup"><div class="nlabel">Internals</div><div class="nitem" data-sec="architecture"><a class="top-link" href="#architecture" data-id="architecture" data-text="how it works">How it works</a><div class="subs"><a class="sub" href="#architecture-two-execution-paths" data-id="architecture-two-execution-paths" data-text="two execution paths">Two execution paths</a></div></div><div class="nitem" data-sec="develop"><a class="top-link" href="#develop" data-id="develop" data-text="develop and release">Develop and release</a><div class="subs"><a class="sub" href="#develop-tests" data-id="develop-tests" data-text="tests">Tests</a><a class="sub" href="#develop-release" data-id="develop-release" data-text="release">Release</a><a class="sub" href="#develop-environment-variables" data-id="develop-environment-variables" data-text="environment variables">Environment variables</a></div></div><div class="nitem" data-sec="limits"><a class="top-link" href="#limits" data-id="limits" data-text="limits">Limits</a></div></div><div class="nnone" hidden>No section matches.</div></nav>
+  <main>
+    <div class="hero" id="hero">
+      <div class="hero-text">
+        <h1>A Unix-style shell, written in Python</h1>
+        <p>Pipes, functions, case, parameter and brace expansion, job control and a built-in guide. Runs on Linux, macOS and Windows.</p>
+        <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>uvx myshell-py</code></pre></div>
+        <div class="btns"><a class="btn primary" href="https://github.com/ASHQEELA/myshell" target="_blank" rel="noopener">View the source on GitHub <span aria-hidden="true">&#8599;</span></a><a class="btn mlink2" href="mobile.html">Mobile version</a></div>
+      </div>
+      <div class="scene" id="scene" aria-hidden="true"></div>
+    </div>
+    <section id="overview"><h2>Overview</h2>
+<p>myshell is a Unix-style shell written in Python. It reads commands, expands them, runs programs and builtins, and keeps your history. It runs on Linux and macOS with full job control. On Windows it runs through a simpler fallback with the same language.</p>
+<p>It ships with Pip, a guide character that teaches the shell through lessons and quizzes.</p>
+<div class="facts">
+  <div><b>Python</b><span>3.9 or newer</span></div>
+  <div><b>Systems</b><span>Linux, macOS, Windows</span></div>
+  <div><b>Dependency</b><span>prompt_toolkit, optional at run time</span></div>
+  <div><b>Tests</b><span>1,467 Python tests and 104 screen tests, run in CI</span></div>
+</div>
+<div class="pager"><span></span><a class="next" href="#install"><small>Next</small>Install and run</a></div></section><section id="install"><h2>Install and run</h2>
+<h3 id="install-install">Install</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>uvx myshell-py                run without installing
+uv tool install myshell-py    install it
+pip install myshell-py</code></pre></div>
+<p class="note">The package is <code>myshell-py</code>. It installs two commands, <code>myshell</code> and <code>myshell-py</code>. After <code>uv tool install</code> or <code>pip install</code>, type <code>myshell</code> to start.</p>
+<h3 id="install-windows-setup">Windows setup</h3>
+<ol>
+<li>Install Python 3.9 or newer from python.org, or run <code>winget install Python.Python.3.13</code>.</li>
+<li>Install Node.js 20 or newer for the full-screen app: <code>winget install OpenJS.NodeJS.LTS</code>. Open a new terminal afterwards.</li>
+<li>Run <code>pip install myshell-py</code>, then <code>myshell</code>.</li>
+</ol>
+<p class="note">Without Node.js, myshell prints one line saying so and starts the plain prompt. Windows Terminal draws the screen best. Set <code>MYSHELL_UI=classic</code> or use <code>myshell --classic</code> to always get the plain prompt.</p>
+<h3 id="install-other-ways-to-install">Other ways to install</h3>
+<div class="tbl "><table><thead><tr><th>Way</th><th>Command</th></tr></thead><tbody><tr><td>pipx</td><td><code>pipx install myshell-py</code></td></tr><tr><td>Scoop (Windows)</td><td><code>scoop install myshell</code></td></tr><tr><td>Homebrew</td><td><code>brew install myshell-py</code></td></tr><tr><td>Single file</td><td>Download <code>myshell-windows.exe</code>, <code>myshell-macos</code> or <code>myshell-linux</code> from the Releases page. No Python needed.</td></tr></tbody></table></div>
+<p>The scoop and Homebrew files live in the <code>packaging</code> folder of the repository. They work once a release is published and the file hashes are filled in. See that folder's README.</p>
+<h3 id="install-run-from-a-clone">Run from a clone</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>python shell.py                  interactive shell
+python shell.py -c "echo hi"     run one command string
+python shell.py script.sh a b    run a script. $1 is a, $2 is b
+python -m myshell                same thing, as a package
+uv run myshell                   uses pyproject.toml</code></pre></div>
+<p>With <code>-c</code> you can pass a name and arguments: <code>myshell -c 'echo "$0 $1"' name one</code> prints <code>name one</code>.</p>
+<h3 id="install-optional-line-editor">Optional line editor</h3>
+<p>If <code>prompt_toolkit</code> is installed and you are on a real terminal, you get Ctrl+R history search, grey suggestions and syntax colors. Without it the shell uses plain <code>input()</code> and readline. Set <code>MYSHELL_EDITOR=basic</code> to choose the plain prompt yourself.</p>
+<div class="pager"><a class="prev" href="#overview"><small>Previous</small>Overview</a><a class="next" href="#first-steps"><small>Next</small>First steps</a></div></section><section id="first-steps"><h2>First steps</h2>
+<p>Start the shell and try a few lines. The prompt shows your folder and, inside a git repository, the branch.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>~ $ echo hello
+hello
+~ $ ls | head -n 3
+~ $ greet() { echo "hi $1"; }
+~ $ greet Ada
+hi Ada
+~ $ echo file.{txt,md} {1..3}
+file.txt file.md 1 2 3
+~ $ guide</code></pre></div>
+<p>Type <code>guide</code> to open Pip's lesson menu. Type <code>guide cheat</code> for a one-screen cheat sheet.</p>
+<div class="pager"><a class="prev" href="#install"><small>Previous</small>Install and run</a><a class="next" href="#commands"><small>Next</small>Commands and operators</a></div></section><section id="commands"><h2>Commands and operators</h2>
+<p>A line holds one or more commands. Operators join them.</p>
+<div class="tbl "><table><thead><tr><th>Syntax</th><th>Meaning</th></tr></thead><tbody><tr><td><code>a | b</code></td><td>Send the output of <code>a</code> into <code>b</code>.</td></tr><tr><td><code>a; b</code></td><td>Run <code>a</code>, then <code>b</code>.</td></tr><tr><td><code>a &amp;&amp; b</code></td><td>Run <code>b</code> only if <code>a</code> succeeded (status 0).</td></tr><tr><td><code>a || b</code></td><td>Run <code>b</code> only if <code>a</code> failed.</td></tr><tr><td><code>a &amp;</code></td><td>Run <code>a</code> in the background. Not available on Windows.</td></tr><tr><td><code># text</code></td><td>A comment, when <code>#</code> starts a word.</td></tr><tr><td><code>{ a; b; }</code></td><td>A group. Runs in the current shell, so <code>cd</code> and variables persist.</td></tr></tbody></table></div>
+<p>Blocks work on one line or across several. At the prompt the shell asks for more lines (prompt <code>PS2</code>) until the block is closed.</p>
+<div class="pager"><a class="prev" href="#first-steps"><small>Previous</small>First steps</a><a class="next" href="#quoting"><small>Next</small>Quoting and variables</a></div></section><section id="quoting"><h2>Quoting and variables</h2>
+<div class="tbl "><table><thead><tr><th>Form</th><th>Effect</th></tr></thead><tbody><tr><td><code>'text'</code></td><td>Every character stays as typed.</td></tr><tr><td><code>"text $X"</code></td><td>Variables and <code>$(...)</code> expand. Spaces stay together.</td></tr><tr><td><code>\x</code></td><td>A backslash escapes the next character.</td></tr><tr><td><code>NAME=value</code></td><td>Set a variable.</td></tr><tr><td><code>NAME=value cmd</code></td><td>Set a variable for one command only.</td></tr><tr><td><code>export NAME=value</code></td><td>Set a variable and pass it to programs.</td></tr><tr><td><code>$? $$</code></td><td>Last exit status, shell process ID.</td></tr><tr><td><code>$0 $1 ... $# $@ $*</code></td><td>Script name, arguments, argument count, all arguments.</td></tr><tr><td><code>$(cmd)  `cmd`</code></td><td>Command substitution: the output of <code>cmd</code>.</td></tr><tr><td><code>$((1 + 2 * x))</code></td><td>Arithmetic, including <code>+=</code>, <code>?:</code>, hex and octal.</td></tr><tr><td><code>* ? [ab] ~</code></td><td>Wildcards and home folder.</td></tr></tbody></table></div>
+<p><code>"$@"</code> inside double quotes becomes one word per argument, with spaces kept. Without quotes, the shell splits values at spaces.</p>
+<div class="pager"><a class="prev" href="#commands"><small>Previous</small>Commands and operators</a><a class="next" href="#expansion"><small>Next</small>Parameter and brace expansion</a></div></section><section id="expansion"><h2>Parameter and brace expansion</h2>
+<h3 id="expansion-parameter-expansion">Parameter expansion</h3>
+<div class="tbl "><table><thead><tr><th>Form</th><th>Result</th></tr></thead><tbody><tr><td><code>${X:-default}</code></td><td><code>default</code> when X is unset or empty. <code>${X-default}</code> only when unset.</td></tr><tr><td><code>${X:=value}</code></td><td>Same, and also assigns it to X.</td></tr><tr><td><code>${X:?message}</code></td><td>Stop with a message when X is unset or empty.</td></tr><tr><td><code>${X:+alt}</code></td><td><code>alt</code> when X is set and not empty, otherwise nothing.</td></tr><tr><td><code>${#X}</code></td><td>Length of the value. <code>${#}</code> is the argument count.</td></tr><tr><td><code>${X%.txt}  ${X%%p}</code></td><td>Remove the shortest or longest matching ending.</td></tr><tr><td><code>${X#p}  ${X##p}</code></td><td>Remove the shortest or longest matching start.</td></tr><tr><td><code>${X/old/new}</code></td><td>Replace the first match. <code>//</code> replaces all, <code>/#</code> anchors to the start, <code>/%</code> to the end.</td></tr><tr><td><code>${X:off:len}</code></td><td>A slice. A negative offset needs a space: <code>${X: -2}</code>.</td></tr><tr><td><code>${X^^}  ${X,,}</code></td><td>Upper case, lower case. One symbol changes only the first letter.</td></tr></tbody></table></div>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>f=report.final.txt
+echo ${f%.txt}      # report.final
+echo ${f%%.*}       # report
+echo ${f##*.}       # txt
+echo ${f//./_}      # report_final_txt</code></pre></div>
+<h3 id="expansion-brace-expansion">Brace expansion</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>echo file.{txt,md}     # file.txt file.md
+echo {1..5}            # 1 2 3 4 5
+echo {a..e}            # a b c d e
+echo {01..03}          # 01 02 03
+echo {1..10..4}        # 1 5 9
+mkdir -p proj/{src,docs,tests}</code></pre></div>
+<p>Quoted braces stay literal, and assignments do not expand braces.</p>
+<div class="pager"><a class="prev" href="#quoting"><small>Previous</small>Quoting and variables</a><a class="next" href="#redirection"><small>Next</small>Redirection</a></div></section><section id="redirection"><h2>Redirection</h2>
+<div class="tbl "><table><thead><tr><th>Syntax</th><th>Effect</th></tr></thead><tbody><tr><td><code>&gt; file  &gt;&gt; file</code></td><td>Write or append standard output.</td></tr><tr><td><code>&lt; file</code></td><td>Read standard input from a file.</td></tr><tr><td><code>2&gt; file  2&gt;&gt; file</code></td><td>Write or append standard error.</td></tr><tr><td><code>&amp;&gt; file  &amp;&gt;&gt; file</code></td><td>Both output and error.</td></tr><tr><td><code>2&gt;&amp;1  1&gt;&amp;2</code></td><td>Join one stream to the other. Applied left to right.</td></tr><tr><td><code>&lt;&lt;&lt; 'text'</code></td><td>A here-string.</td></tr><tr><td><code>&lt;&lt;EOF</code></td><td>A here-document. <code>&lt;&lt;-EOF</code> strips leading tabs. <code>&lt;&lt;'EOF'</code> turns expansion off.</td></tr></tbody></table></div>
+<p>Only file descriptors 0, 1 and 2 are redirected.</p>
+<div class="pager"><a class="prev" href="#expansion"><small>Previous</small>Parameter and brace expansion</a><a class="next" href="#control"><small>Next</small>Control flow</a></div></section><section id="control"><h2>Control flow</h2>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>if [ -f notes.txt ]; then
+  echo found
+elif [ -d notes ]; then
+  echo folder
+else
+  echo missing
+fi
+
+for f in *.txt; do echo "$f"; done
+while read line; do echo "$line"; done &lt; /dev/null
+until [ $n -ge 3 ]; do n=$((n+1)); done
+
+case $file in
+  *.png|*.jpg) echo image ;;
+  *.txt)       echo text ;;
+  *)           echo other ;;
+esac</code></pre></div>
+<ul>
+<li><code>break N</code> and <code>continue N</code> leave or skip N loop levels.</li>
+<li>A bare <code>for x; do ... done</code> loops over <code>"$@"</code>.</li>
+<li><code>case</code> patterns use <code>*</code>, <code>?</code> and <code>[a-z]</code>, joined with <code>|</code>. Quoted characters match literally.</li>
+<li><code>test</code> and <code>[ ]</code> check files (<code>-e -f -d -r -w</code>), strings (<code>-z -n = !=</code>) and numbers (<code>-eq -lt</code> and friends), with <code>!</code>.</li>
+</ul>
+<div class="pager"><a class="prev" href="#redirection"><small>Previous</small>Redirection</a><a class="next" href="#functions"><small>Next</small>Functions</a></div></section><section id="functions"><h2>Functions</h2>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>greet() {
+  local who=${1:-world}
+  echo "hello $who"
+  return 0
+}
+greet Ada
+function total { echo $(( $1 + $2 )); }
+total 4 5</code></pre></div>
+<div class="tbl "><table><thead><tr><th>Item</th><th>Meaning</th></tr></thead><tbody><tr><td><code>$1 $2 ...</code></td><td>Arguments. They are restored when the function ends.</td></tr><tr><td><code>$#  $@  "$@"</code></td><td>Count, all arguments, all arguments as separate words.</td></tr><tr><td><code>return N</code></td><td>Leave the function with status N. Without N, the last status.</td></tr><tr><td><code>local X=v</code></td><td>A variable that lives until the function ends.</td></tr><tr><td><code>shift [N]</code></td><td>Drop the first N arguments.</td></tr><tr><td><code>unset -f name</code></td><td>Remove a function.</td></tr></tbody></table></div>
+<p>A function overrides a builtin or program of the same name. Functions can call themselves, up to 200 levels. Redirects on a call apply to everything the function runs: <code>greet Ada &gt; out.txt</code>.</p>
+<div class="pager"><a class="prev" href="#control"><small>Previous</small>Control flow</a><a class="next" href="#builtins"><small>Next</small>Builtin reference</a></div></section><section id="builtins"><h2>Builtin reference</h2>
+<div class="tbl "><table><thead><tr><th>Builtin</th><th>What it does</th></tr></thead><tbody><tr><td><code>cd [dir]  cd -</code></td><td>Change folder. <code>-</code> returns to the last one.</td></tr><tr><td><code>pwd</code></td><td>Print the current folder.</td></tr><tr><td><code>echo [-neE]</code></td><td>Print arguments. <code>-n</code> no newline, <code>-e</code> enables escapes.</td></tr><tr><td><code>printf [-v var] fmt args</code></td><td>Format text: <code>%s %d %i %o %x %X %e %f %g %c %b %q %%</code>, widths, precision, <code>*</code>. The format repeats for extra arguments.</td></tr><tr><td><code>read [-r] [-p text] [-d c] [-n N] [names]</code></td><td>Read a line into variables. Default name is <code>REPLY</code>. Uses <code>IFS</code> to split.</td></tr><tr><td><code>set [-eux] [+eux] [-o name] [-- args]</code></td><td>Options and positional parameters. <code>set</code> alone lists variables.</td></tr><tr><td><code>env [-i] [-u N] [A=1] [cmd]</code></td><td>Show the environment, or run a command with changes.</td></tr><tr><td><code>which [-a] name</code></td><td>Say how a name runs: alias, function, builtin or program path.</td></tr><tr><td><code>theme [NAME|reset]</code></td><td>List the color themes, switch to one and remember it, or go back to the default.</td></tr><tr><td><code>tui</code></td><td>Open the full-screen app. Also <code>myshell --tui</code>.</td></tr><tr><td><code>ps [-e]</code></td><td>List your shell's processes, or every process with <code>-e</code>. Works on Windows too.</td></tr><tr><td><code>top [-n N] [-d SEC] [-s cpu|mem|pid]</code></td><td>A live process list. Ctrl+C stops it.</td></tr><tr><td><code>kill [-SIGNAL] PID|%JOB</code></td><td>Stop a process or a job. <code>kill -l</code> lists signals.</td></tr><tr><td><code>edit FILE</code></td><td>A small text editor. <code>^S</code> saves, <code>^X</code> exits, <code>^W</code> finds.</td></tr><tr><td><code>cron  at</code></td><td>Scheduled tasks. See System tools.</td></tr><tr><td><code>type name</code></td><td>Describe a name.</td></tr><tr><td><code>alias  unalias [-a]</code></td><td>Define or remove aliases.</td></tr><tr><td><code>export  unset [-f|-v]</code></td><td>Environment and variable removal.</td></tr><tr><td><code>source file [args]  .</code></td><td>Run a file in this shell.</td></tr><tr><td><code>exec cmd</code></td><td>Replace the shell with a command.</td></tr><tr><td><code>trap 'cmd' SIG...  trap - SIG  trap -l</code></td><td>Run a command on <code>EXIT</code>, <code>INT</code>, <code>TERM</code>, <code>HUP</code>, <code>USR1</code> or <code>USR2</code>.</td></tr><tr><td><code>shift  local  return</code></td><td>Function helpers.</td></tr><tr><td><code>true  false  :</code></td><td>Status 0, status 1, status 0.</td></tr><tr><td><code>jobs  fg  bg  wait</code></td><td>Job control. Not available on Windows.</td></tr><tr><td><code>history [N] [-c] [-d N] [-w f] [-r f]</code></td><td>Show, clear, delete, write or read history.</td></tr><tr><td><code>exit [N]</code></td><td>Leave the shell.</td></tr><tr><td><code>guide</code></td><td>Pip: lessons, cheat sheet, tips, quiz and progress.</td></tr></tbody></table></div>
+<h3 id="builtins-shell-options">Shell options</h3>
+<div class="tbl "><table><thead><tr><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><code>set -e</code></td><td>Stop at the first failed command. Tests in <code>if</code> and <code>while</code>, and commands before <code>&amp;&amp;</code> or <code>||</code>, are exempt.</td></tr><tr><td><code>set -u</code></td><td>Treat an unset variable as an error.</td></tr><tr><td><code>set -x</code></td><td>Print each command to standard error as <code>+ cmd</code>.</td></tr></tbody></table></div>
+<p>In a script, an expansion error from <code>${X:?}</code> or <code>set -u</code> ends the script. At the prompt it reports the error and carries on.</p>
+<div class="pager"><a class="prev" href="#functions"><small>Previous</small>Functions</a><a class="next" href="#portable"><small>Next</small>Commands that work everywhere</a></div></section><section id="portable"><h2>Commands that work everywhere</h2>
+<p>These are built in so scripts and Pip's lessons behave the same on every system.</p>
+<div class="tbl "><table><thead><tr><th>Command</th><th>Options</th></tr></thead><tbody><tr><td><code>ls</code></td><td><code>-a -l -1 -h -d</code>. One name per line when output is not a terminal.</td></tr><tr><td><code>cat</code></td><td><code>-n</code>. A file name of <code>-</code> or none reads standard input.</td></tr><tr><td><code>head</code></td><td><code>-n N</code>, <code>-nN</code>, <code>-N</code>. Several files get headers.</td></tr><tr><td><code>tr</code></td><td><code>-d -s -c</code>, ranges, classes like <code>[:upper:]</code>, escapes.</td></tr><tr><td><code>sleep</code></td><td>Seconds as a decimal, suffixes <code>s m h d</code>, several values add up.</td></tr><tr><td><code>mkdir</code></td><td><code>-p</code>.</td></tr><tr><td><code>rm</code></td><td><code>-r -R -f</code>. Refuses <code>/</code>, a drive root and your home folder.</td></tr><tr><td><code>cp  mv</code></td><td><code>-r -f -n</code> for <code>cp</code>, <code>-f -n</code> for <code>mv</code>. Several sources go into a folder.</td></tr><tr><td><code>touch</code></td><td><code>-c</code>.</td></tr><tr><td><code>wc</code></td><td><code>-l -w -c -m</code>, with a total line for several files.</td></tr><tr><td><code>grep</code></td><td><code>-i -v -n -c -l -q -w -F -E -r -H -h -e</code>. Patterns use Python regular expressions. Status 0 match, 1 none, 2 error.</td></tr></tbody></table></div>
+<div class="callout"><b>Which one runs?</b> A real program of the same name on your PATH wins, so Linux and macOS keep GNU or BSD tools. The built-in one runs where there is no such program. Set <code>MYSHELL_PORTABLE=1</code> to always use the built-in ones. <code>type ls</code> shows which you get.</div>
+<p>Pipelines that include built-in commands work without fork. On Windows each stage runs after the other and passes its whole output on.</p>
+<div class="pager"><a class="prev" href="#builtins"><small>Previous</small>Builtin reference</a><a class="next" href="#interactive"><small>Next</small>Interactive use</a></div></section><section id="interactive"><h2>Interactive use</h2>
+<h3 id="interactive-editing">Editing</h3>
+<div class="tbl "><table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody><tr><td>Tab</td><td>Complete a command, function name or path. Press twice for choices.</td></tr><tr><td>Up / Down</td><td>Walk through history.</td></tr><tr><td>Ctrl+R</td><td>Search history backward. Press again for the next match.</td></tr><tr><td>Right arrow, End</td><td>Accept the grey suggestion (needs prompt_toolkit).</td></tr><tr><td>Ctrl+C</td><td>Stop the running command.</td></tr><tr><td>Ctrl+Z</td><td>Pause it. Then <code>bg</code> or <code>fg</code>.</td></tr><tr><td>Ctrl+D</td><td>Leave the shell at an empty prompt.</td></tr></tbody></table></div>
+<p>With the optional editor, a known command is green, an unknown one is red, strings are yellow and variables are cyan. A red command is often a typo.</p>
+<h3 id="interactive-slow-commands">Slow commands</h3>
+<p>After a command that runs longer than 2 seconds, the shell prints <code>took 3.2s</code>. Change the limit with <code>SLOW_COMMAND_SECS=5</code>, or turn it off with <code>SLOW_COMMAND_SECS=off</code>.</p>
+<h3 id="interactive-startup-and-history">Startup and history</h3>
+<ul>
+<li><code>~/.myshellrc</code> runs at every interactive start. Put aliases, variables and <code>PS1</code> there.</li>
+<li>History is kept in <code>~/.custom_shell_history</code>, limited to 1000 entries.</li>
+<li><code>trap '...' EXIT</code> commands run when the shell ends.</li>
+</ul>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code># ~/.myshellrc
+PS1='\u@\h \W \g \$ '
+PS2='more&gt; '
+alias ll='ls -l'
+SLOW_COMMAND_SECS=5</code></pre></div>
+<div class="pager"><a class="prev" href="#portable"><small>Previous</small>Commands that work everywhere</a><a class="next" href="#prompt"><small>Next</small>Prompt escapes</a></div></section><section id="prompt"><h2>Prompt escapes</h2>
+<p><code>PS1</code> is the main prompt and <code>PS2</code> the continuation prompt. The default prompt shows the folder, adds the git branch in brackets inside a repository, and turns red after a failed command.</p>
+<div class="tbl "><table><thead><tr><th>Escape</th><th>Meaning</th></tr></thead><tbody><tr><td><code>\w</code></td><td>Current folder, <code>~</code> for home.</td></tr><tr><td><code>\W</code></td><td>Last part of the folder.</td></tr><tr><td><code>\u  \h</code></td><td>User name, host name.</td></tr><tr><td><code>\$</code></td><td><code>$</code>, or <code>#</code> for root.</td></tr><tr><td><code>\j</code></td><td>Running jobs.</td></tr><tr><td><code>\?</code></td><td>Exit status of the last command.</td></tr><tr><td><code>\t  \T  \A  \@</code></td><td>Time: 24-hour <code>HH:MM:SS</code>, 12-hour <code>HH:MM:SS</code>, <code>HH:MM</code>, 12-hour with am or pm.</td></tr><tr><td><code>\d</code></td><td>Date, like <code>Thu Nov 12</code>.</td></tr><tr><td><code>\g</code></td><td>Git branch. Empty outside a repository. A detached head shows seven characters of the commit.</td></tr><tr><td><code>\n  \e  \\</code></td><td>Newline, escape character, backslash.</td></tr><tr><td><code>\[  \]</code></td><td>Wrap color codes so line editing counts width correctly.</td></tr></tbody></table></div>
+<p>The branch comes from reading <code>.git/HEAD</code>, so git does not need to be installed. Worktrees and submodules work.</p>
+<h3 id="prompt-themes">Themes</h3>
+<p>A theme sets the colors of the default prompt, the syntax colors in the editor and the color of Pip. Every theme except <code>default</code> and <code>mono</code> also colors the text you type and the text commands print. Run <code>theme</code> to see the list with a preview. Run <code>theme ocean</code> to switch. The choice is saved in <code>~/.myshell_theme</code> and used next time. Press Tab after <code>theme</code> to complete a name.</p>
+<div class="tbl "><table><thead><tr><th>Theme</th><th>Look</th></tr></thead><tbody><tr><td><code>default</code></td><td>Green folder, red failures.</td></tr><tr><td><code>ocean</code></td><td>Blues and cyans.</td></tr><tr><td><code>forest</code></td><td>Greens and earth tones.</td></tr><tr><td><code>sunset</code></td><td>Warm reds and yellows.</td></tr><tr><td><code>light</code></td><td>Darker colors for a white background.</td></tr><tr><td><code>mono</code></td><td>No colors at all.</td></tr></tbody></table></div>
+<ul>
+<li><code>theme reset</code> goes back to <code>default</code>.</li>
+<li><code>MYSHELL_THEME=ocean</code> picks the theme at start and wins over the saved choice.</li>
+<li>A program that sets its own colors, such as <code>ls --color</code>, keeps them. Only its plain text takes the theme color.</li>
+<li>A <code>PS1</code> you set yourself keeps its own colors. <code>NO_COLOR</code> turns colors off in every theme.</li>
+<li>Put <code>theme forest</code> in <code>~/.myshellrc</code> to choose it in a startup file.</li>
+</ul>
+<div class="pager"><a class="prev" href="#interactive"><small>Previous</small>Interactive use</a><a class="next" href="#tools"><small>Next</small>System tools</a></div></section><section id="tools"><h2>System tools</h2>
+<p>These commands make myshell feel like a small operating system. They work on Linux, macOS and Windows.</p>
+<h3 id="tools-startup-file-and-scripts">Startup file and scripts</h3>
+<ul>
+<li><code>~/.myshellrc</code> runs when the shell starts. Put aliases, <code>PATH</code> and <code>theme</code> there.</li>
+<li><code>myshell --norc</code> skips it. <code>myshell --rcfile FILE</code> or <code>MYSHELLRC=FILE</code> reads another file.</li>
+<li><code>myshell script.msh a b</code> runs a file. <code>$0</code> is the file name, <code>$1</code> is <code>a</code>, <code>$#</code> is 2. A first line starting with <code>#!</code> is ignored.</li>
+<li>A syntax error names the file and the line.</li>
+</ul>
+<h3 id="tools-processes">Processes</h3>
+<ul>
+<li><code>ps</code> shows your shell and its children. <code>ps -e</code> shows everything.</li>
+<li><code>top -n 1</code> prints one frame. <code>top</code> alone refreshes every second until Ctrl+C.</li>
+<li><code>kill PID</code> sends SIGTERM. <code>kill -9 PID</code> or <code>kill -KILL PID</code> forces it. <code>kill %1</code> stops job 1. On Windows every signal ends the process.</li>
+</ul>
+<h3 id="tools-editor">Editor</h3>
+<p><code>edit notes.txt</code> opens a full-screen editor. It creates the file when you save. <code>nano</code> runs the same editor when your system has none.</p>
+<div class="tbl "><table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody><tr><td><code>^S</code></td><td>Save</td></tr><tr><td><code>^X</code></td><td>Exit. With unsaved changes, press it twice to discard.</td></tr><tr><td><code>^W  ^N</code></td><td>Find, then find the next match</td></tr><tr><td><code>^G</code></td><td>Go to a line</td></tr><tr><td><code>^Z  ^Y</code></td><td>Undo and redo</td></tr></tbody></table></div>
+<h3 id="tools-scheduler">Scheduler</h3>
+<p>Tasks run in the background while a myshell window is open. Nothing runs while no myshell is open. Output goes to <code>~/.myshell_cron.log</code>.</p>
+<pre><code>cron add '*/5 * * * *' echo hi     # every 5 minutes
+cron add '0 9 * * 1-5' backup.msh  # weekdays at 09:00
+cron                               # list tasks with the next run
+cron check '30 4 1,15 * *'         # test a schedule
+cron log                           # show the output
+cron rm 1                          # remove task 1
+at 17:30 echo hi                   # once, at 17:30
+at +10m echo hi                    # in 10 minutes
+at -l                              # list waiting tasks</code></pre>
+<p>Quote the schedule so the shell does not expand the stars. <code>MYSHELL_NOCRON=1</code> turns the background checks off.</p>
+<div class="pager"><a class="prev" href="#prompt"><small>Previous</small>Prompt escapes</a><a class="next" href="#tui"><small>Next</small>Full-screen app</a></div></section><section id="tui"><h2>Full-screen app</h2>
+<p><img src="assets/tui.png" alt="The full-screen app with Files, Commands, Processes and Schedule panels" style="max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line)"></p>
+<p><code>myshell</code> opens this screen when Node.js 20 or newer is installed. It is written in TypeScript with Ink. Python runs your commands and the screen draws them. The colors follow your <code>theme</code>.</p>
+<div class="tbl "><table><thead><tr><th>Panel</th><th>What it shows</th><th>Keys</th></tr></thead><tbody><tr><td>Commands</td><td>Your shell, with scrollback, history and Pip tips</td><td><code>Enter  Tab  Up  Down  Ctrl+C</code></td></tr><tr><td>Files</td><td>The current folder with icons and sizes</td><td><code>Enter  h  i  e  .</code></td></tr><tr><td>Processes</td><td>Live CPU and memory, plus background jobs</td><td><code>x  X  s</code></td></tr><tr><td>Schedule</td><td>Cron and at tasks, with the last output</td><td><code>a  d  r</code></td></tr><tr><td>Git</td><td>Branch, changed files and the diff</td><td><code>s  a  u  c  P  L</code></td></tr><tr><td>Aliases and variables</td><td>Aliases, variables and functions</td><td><code>Tab  e  a  d</code></td></tr></tbody></table></div>
+<div class="tbl "><table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody><tr><td><code>Ctrl+K</code></td><td>Search commands, history, files and actions</td></tr><tr><td><code>Ctrl+R</code></td><td>Search the history</td></tr><tr><td><code>Ctrl+F  Ctrl+P  Ctrl+T</code></td><td>Files, processes, schedule. F2 F3 F4 do the same.</td></tr><tr><td><code>Ctrl+B</code></td><td>Git panel</td></tr><tr><td><code>Ctrl+O</code></td><td>Aliases and variables</td></tr><tr><td><code>Ctrl+G  F1</code></td><td>Help</td></tr><tr><td><code>Ctrl+S</code></td><td>Search the output. Enter finds the next match.</td></tr><tr><td><code>Ctrl+Y</code></td><td>Copy the last output</td></tr><tr><td><code>Ctrl+N</code></td><td>New tab</td></tr><tr><td><code>Alt+Left  Alt+Right</code></td><td>Switch tab</td></tr><tr><td><code>Ctrl+D</code></td><td>Close the tab when the line is empty</td></tr><tr><td><code>Esc</code></td><td>Back to Commands</td></tr><tr><td><code>z</code></td><td>Zoom the panel</td></tr><tr><td><code>Ctrl+Q</code></td><td>Quit</td></tr></tbody></table></div>
+<h3 id="tui-features">Features</h3>
+<ul>
+<li><b>Git panel.</b> Press <code>s</code> to stage or unstage the file. <code>c</code> types <code>git commit -m "</code> for you. <code>P</code> and <code>L</code> type push and pull.</li>
+<li><b>Palette.</b> <code>Ctrl+K</code> finds anything by a few letters: a past command, a file, a command name, or an action such as Pick a theme.</li>
+<li><b>Tab list.</b> Tab shows all matches in a list. Tab and the arrows walk through it.</li>
+<li><b>Mouse.</b> Click a panel to focus it, click a file twice to open it, use the wheel to scroll. Hold Shift to select text. The palette action Mouse on or off turns it off.</li>
+<li><b>Theme picker.</b> Moving through the list previews each theme. Enter keeps it. Esc puts the old one back.</li>
+<li><b>Tabs.</b> Each tab is its own shell with its own folder and history. A new tab starts in the folder you are in.</li>
+<li><b>Header.</b> CPU and memory show at the right, with a small graph of the CPU.</li>
+<li><b>Pip tips.</b> The footer explains pipes, redirects, open quotes and a few commands while you type.</li>
+</ul>
+<h3 id="tui-behavior">Behavior</h3>
+<ul>
+<li>A wide window (132 columns or more) shows four panels. From 96 columns the Files panel hides. Under 96 only Commands shows. The hidden panels open full screen.</li>
+<li>Commands that ask questions, such as <code>guide</code> and <code>read</code>, work inside the panel. Type your answer and press Enter. Ctrl+D ends the input.</li>
+<li><code>edit</code>, <code>less</code>, <code>man</code>, <code>ssh</code>, <code>python</code> and <code>top</code> pause the screen and use the real terminal. Start a line with <code>!</code> to do the same for any program.</li>
+<li><code>x</code> in Processes asks before it stops anything. <code>X</code> force kills.</li>
+<li><code>myshell --classic</code> or <code>MYSHELL_UI=classic</code> gives the plain prompt. <code>myshell --tui</code> opens the older Python screen.</li>
+<li>To see why a Windows run misbehaves, set <code>MYSHELL_RPC_LOG</code> to a file name. The engine writes its requests and errors there.</li>
+</ul>
+<div class="pager"><a class="prev" href="#tools"><small>Previous</small>System tools</a><a class="next" href="#plugins"><small>Next</small>Plugins</a></div></section><section id="plugins"><h2>Plugins</h2>
+<p>A plugin is a Python file in <code>~/.myshell/plugins</code>. It adds commands and aliases. Plugins run with your rights, so keep only files you trust there.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>plugin new hello       make a template
+plugin reload          load the files again
+plugin list            show what is loaded
+plugin dir             print the folder</code></pre></div>
+<p>A plugin defines <code>register(api)</code>:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>def register(api):
+    @api.command("hello")
+    def hello(state, args, stdout, stderr):
+        print("hello", *args, file=stdout)
+        return 0
+    api.alias("hi", "hello there")</code></pre></div>
+<ul>
+<li>The function gets the shell state, the arguments and the output streams. Its return value is the exit status.</li>
+<li>A plugin with an error prints one line and the others still load.</li>
+<li><code>MYSHELL_NOPLUGINS=1</code> skips all plugins. <code>MYSHELL_PLUGINS=DIR</code> reads another folder.</li>
+</ul>
+<div class="pager"><a class="prev" href="#tui"><small>Previous</small>Full-screen app</a><a class="next" href="#pip"><small>Next</small>Pip, the guide</a></div></section><section id="pip"><h2>Pip, the guide</h2>
+<p>Pip is a small character who lives in the shell. Pip greets you at startup with a tip (real terminals only) and explains mistakes: a mistyped command gets <em>Did you mean ...?</em>, and an unclosed quote, <code>$(</code> or block gets a plain explanation.</p>
+<div class="tbl "><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>guide</code></td><td>Menu of 13 lessons. <code>[x]</code> marks the ones you finished.</td></tr><tr><td><code>guide TOPIC</code></td><td>Jump to a lesson by name or number: <code>guide pipes</code>, <code>guide 2</code>.</td></tr><tr><td><code>guide quiz [TOPIC] [N]</code></td><td>N multiple-choice questions, default 5, from 42. Answer with a letter or number. <code>q</code> stops.</td></tr><tr><td><code>guide progress</code></td><td>Finished lessons and best quiz scores. <code>guide progress reset</code> clears them.</td></tr><tr><td><code>guide cheat  guide tip  guide list</code></td><td>Cheat sheet, one tip, topic list.</td></tr><tr><td><code>guide off</code></td><td>Hide Pip for this session. Put <code>GUIDE=off</code> in <code>~/.myshellrc</code> to hide Pip always.</td></tr></tbody></table></div>
+<h3 id="pip-lessons">Lessons</h3>
+<p class="chips"><span>basics</span><span>pipes</span><span>variables</span><span>quotes</span><span>logic</span><span>jobs</span><span>functions</span><span>expansion</span><span>case</span><span>tools</span><span>prompt</span><span>typing</span><span>customize</span></p>
+<p>In a lesson, each step shows a command. Press Enter to run it, <code>s</code> to skip, <code>q</code> to stop. Finishing a lesson records it in <code>~/.myshell_progress.json</code>. Scripts, <code>-c</code> and piped input never show Pip.</p>
+<div class="pager"><a class="prev" href="#plugins"><small>Previous</small>Plugins</a><a class="next" href="#architecture"><small>Next</small>How it works</a></div></section><section id="architecture"><h2>How it works</h2>
+<p>Each line goes through the same stages.</p>
+<pre class="mermaid">
+flowchart LR
+  A[Input line] --> B[lexer.py<br/>tokens]
+  B --> C[parser.py<br/>tree]
+  C --> D[expand.py<br/>words]
+  D --> E{executor.py}
+  E -->|builtin or function| F[run in the shell]
+  E -->|program| G[fork and pipe<br/>or subprocess]
+</pre>
+<div class="tbl "><table><thead><tr><th>File</th><th>Job</th></tr></thead><tbody><tr><td><code>cli.py</code></td><td>Entry point, interactive loop, traps at exit.</td></tr><tr><td><code>lexer.py</code></td><td>Text to tokens. Keeps <code>$(...)</code> and <code>${...}</code> whole.</td></tr><tr><td><code>parser.py</code></td><td>Tokens to a tree: pipelines, <code>if</code>, loops, <code>case</code>, groups, functions.</td></tr><tr><td><code>expand.py</code></td><td>Variables, parameter and brace expansion, substitution, math, globbing.</td></tr><tr><td><code>arith.py</code></td><td>The <code>$((...))</code> evaluator.</td></tr><tr><td><code>heredoc.py</code></td><td>Here-document bodies.</td></tr><tr><td><code>executor.py</code></td><td>Runs the tree. Fork and pipes on Unix, subprocess on Windows.</td></tr><tr><td><code>jobs.py</code></td><td>Process groups and job control.</td></tr><tr><td><code>builtins.py  more_builtins.py</code></td><td>Builtin commands and their lookup.</td></tr><tr><td><code>coreutils.py</code></td><td>ls, cat, head, tr and the other portable commands.</td></tr><tr><td><code>completion.py  editor.py  highlight.py</code></td><td>Tab completion and the optional prompt_toolkit editor.</td></tr><tr><td><code>prompt.py</code></td><td>Prompt escapes, git branch, slow-command notice.</td></tr><tr><td><code>theme.py</code></td><td>Color themes for the prompt, the editor and Pip.</td></tr><tr><td><code>procs.py  textedit.py  sched.py</code></td><td>ps, top, kill, the editor, cron and at.</td></tr><tr><td><code>tui.py  tui_theme.py</code></td><td>The older Python full-screen app.</td></tr><tr><td><code>rpc.py  launcher.py</code></td><td>The engine behind the Ink screen, and the code that starts it.</td></tr><tr><td><code>gitinfo.py  sysstats.py  plugins.py</code></td><td>Git facts, CPU and memory, plugin loading.</td></tr><tr><td><code>ui/src</code></td><td>The TypeScript screen, built into <code>myshell/ui/myshell-ui.mjs</code>.</td></tr><tr><td><code>guide.py  quiz.py  progress.py</code></td><td>Pip.</td></tr><tr><td><code>state.py  compat.py</code></td><td>Shell state, platform checks.</td></tr></tbody></table></div>
+<h3 id="architecture-two-execution-paths">Two execution paths</h3>
+<p>On Linux and macOS the executor forks, connects pipes and manages process groups. Without fork (Windows) it uses <code>subprocess</code>. A pipeline with built-in commands there runs in memory, one stage after another. <code>$(...)</code> runs in the same process with output sent to a temporary file, then restores the folder and variables.</p>
+<div class="pager"><a class="prev" href="#pip"><small>Previous</small>Pip, the guide</a><a class="next" href="#develop"><small>Next</small>Develop and release</a></div></section><section id="develop"><h2>Develop and release</h2>
+<h3 id="develop-tests">Tests</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>pip install -e ".[dev]"
+python -m pytest
+python -m pyflakes myshell tests
+# or
+uv run --extra dev pytest</code></pre></div>
+<p>GitHub Actions (<code>.github/workflows/ci.yml</code>) runs pytest on Ubuntu, macOS and Windows with Python 3.9 and 3.13, runs pyflakes on Ubuntu, and builds the package with <code>uv build</code>.</p>
+<h3 id="develop-release">Release</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>uv build      # dist/*.whl and dist/*.tar.gz
+uv publish    # needs a PyPI token or trusted publishing</code></pre></div>
+<p>Pushing a tag such as <code>v0.2.0</code> runs <code>release.yml</code>, which builds and publishes with trusted publishing. First add the repository as a trusted publisher on pypi.org (project <code>myshell-py</code>, workflow <code>release.yml</code>, environment <code>pypi</code>). Bump <code>version</code> in <code>pyproject.toml</code> before each release. The command stays <code>myshell</code>.</p>
+<h3 id="develop-environment-variables">Environment variables</h3>
+<div class="tbl "><table><thead><tr><th>Variable</th><th>Effect</th></tr></thead><tbody><tr><td><code>MYSHELL_EDITOR</code></td><td><code>basic</code> uses the plain prompt. <code>fancy</code> forces the prompt_toolkit editor.</td></tr><tr><td><code>MYSHELL_PORTABLE</code></td><td><code>1</code> always uses the built-in ls, cat and the rest.</td></tr><tr><td><code>SLOW_COMMAND_SECS</code></td><td>Seconds before <code>took ...</code> is shown. <code>off</code> or <code>0</code> disables it.</td></tr><tr><td><code>GUIDE</code></td><td><code>off</code> hides Pip.</td></tr><tr><td><code>MYSHELL_THEME</code></td><td>Theme name to use at start. Wins over the saved choice.</td></tr><tr><td><code>NO_COLOR</code></td><td>Any value turns colors off.</td></tr></tbody></table></div>
+<div class="pager"><a class="prev" href="#architecture"><small>Previous</small>How it works</a><a class="next" href="#limits"><small>Next</small>Limits</a></div></section><section id="limits"><h2>Limits</h2>
+<ul>
+<li>Only file descriptors 0, 1 and 2 are redirected.</li>
+<li>Here-documents do not work inside multi-line <code>if</code>, loop and function blocks.</li>
+<li>Pipes, redirects and <code>&amp;</code> after <code>fi</code>, <code>done</code>, <code>esac</code> or <code>}</code> are errors. So <code>cmd | while read x; do ...; done</code> does not work yet.</li>
+<li>Function bodies must be <code>{ ...; }</code> groups. There are no arrays, <code>eval</code>, <code>select</code> or <code>[[ ]]</code>.</li>
+<li><code>test</code> has no <code>-a</code>, <code>-o</code> or parentheses.</li>
+<li>On Windows there is no job control. <code>&amp;</code> runs in the foreground, and <code>fg</code>, <code>bg</code> and <code>wait</code> are unavailable.</li>
+<li>Signal traps run at the next command boundary, not in the middle of a command.</li>
+</ul>
+<div class="pager"><a class="prev" href="#develop"><small>Previous</small>Develop and release</a><span></span></div></section>
+  </main>
+</div>
+<script>
+(function () {
+  var copyText = function (text, btn) {
+    var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1400); };
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(btn.parentNode.querySelector("code"));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected";
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  };
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () { copyText(b.parentNode.querySelector("code").textContent, b); });
+  });
+  var nav = document.querySelector("nav.side");
+  var tops = Array.prototype.slice.call(nav.querySelectorAll("a.top-link"));
+  var subLinks = Array.prototype.slice.call(nav.querySelectorAll("a.sub"));
+  var items = Array.prototype.slice.call(nav.querySelectorAll(".nitem"));
+  var sections = Array.prototype.slice.call(document.querySelectorAll("main section"));
+  var hero = document.getElementById("hero");
+  var current = null, pendingScroll = null;
+  function findTarget(id) {
+    var el = id ? document.getElementById(id) : null;
+    if (!el) return { sec: sections[0], el: null };
+    var sec = el.tagName === "SECTION" ? el : el.closest("section");
+    return { sec: sec || sections[0], el: el.tagName === "SECTION" ? null : el };
+  }
+  function markNav(sec, subId) {
+    tops.forEach(function (a) { a.classList.toggle("on", a.dataset.id === sec.id); });
+    items.forEach(function (it) { it.classList.toggle("open", it.dataset.sec === sec.id); });
+    subLinks.forEach(function (a) { a.classList.toggle("on", a.dataset.id === subId); });
+    var on = nav.querySelector("a.top-link.on");
+    if (on && window.innerWidth > 820) { var r = on.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (r.top < n.top || r.bottom > n.bottom) nav.scrollTop += r.top - n.top - n.height / 3; }
+  }
+  function route() {
+    var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+    var t = findTarget(id);
+    var changed = t.sec !== current;
+    current = t.sec;
+    sections.forEach(function (s) { s.classList.toggle("active", s === t.sec); });
+    hero.hidden = t.sec.id !== "overview";
+    markNav(t.sec, t.el ? t.el.id : null);
+    if (t.el) { t.el.scrollIntoView(); }
+    else if (changed || !id) { window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 0); }
+  }
+  function spy() {
+    if (!current) return;
+    var subId = null;
+    current.querySelectorAll("h3[id]").forEach(function (h) { if (h.getBoundingClientRect().top < 120) subId = h.id; });
+    subLinks.forEach(function (a) { a.classList.toggle("on", a.dataset.id === subId); });
+  }
+  document.documentElement.classList.add("routed");
+  window.addEventListener("hashchange", route);
+  window.addEventListener("scroll", spy, { passive: true });
+  route();
+  var q = document.getElementById("navq"), none = nav.querySelector(".nnone");
+  q.addEventListener("input", function () {
+    var v = q.value.trim().toLowerCase(), shown = 0;
+    nav.classList.toggle("searching", v !== "");
+    items.forEach(function (it) {
+      var top = it.querySelector("a.top-link"), any = !v || top.dataset.text.indexOf(v) >= 0;
+      it.querySelectorAll("a.sub").forEach(function (s) {
+        var hit = !v || s.dataset.text.indexOf(v) >= 0 || top.dataset.text.indexOf(v) >= 0;
+        s.hidden = !hit; if (hit && v) any = true;
+      });
+      it.hidden = !any; if (any) shown++;
+    });
+    nav.querySelectorAll(".ngroup").forEach(function (g) { g.hidden = !g.querySelector(".nitem:not([hidden])"); });
+    none.hidden = shown > 0;
+  });
+  var menu = document.getElementById("menu"), backdrop = document.getElementById("backdrop");
+  function narrow() { return window.innerWidth <= 820; }
+  function sync() {
+    var open = narrow() ? document.body.classList.contains("menu-open") : !document.body.classList.contains("nav-closed");
+    menu.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    backdrop.hidden = !open; sync();
+  }
+  function setSide(open) {
+    document.body.classList.toggle("nav-closed", !open);
+    try { localStorage.setItem("navClosed", open ? "0" : "1"); } catch (e) {}
+    sync();
+  }
+  try { if (localStorage.getItem("navClosed") === "1") document.body.classList.add("nav-closed"); } catch (e) {}
+  document.body.classList.add("no-anim");
+  setTimeout(function () { document.body.classList.remove("no-anim"); }, 80);
+  sync();
+  menu.addEventListener("click", function () {
+    if (narrow()) setMenu(!document.body.classList.contains("menu-open"));
+    else setSide(document.body.classList.contains("nav-closed"));
+  });
+  document.getElementById("close-menu").addEventListener("click", function () { setMenu(false); });
+  backdrop.addEventListener("click", function () { setMenu(false); });
+  nav.addEventListener("click", function (e) { if (e.target.closest("a") && window.innerWidth <= 820) setMenu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+  window.addEventListener("resize", function () { if (!narrow()) setMenu(false); sync(); });
+  (function () {
+    var bar = document.getElementById("mbanner"), link = document.getElementById("mlink");
+    var seen = false; try { seen = sessionStorage.getItem("mbanner") === "1"; } catch (e) {}
+    if (!seen && window.matchMedia("(max-width: 700px)").matches) bar.hidden = false;
+    var go = function (a) { a.addEventListener("click", function () { a.href = "mobile.html" + location.hash; }); };
+    go(link); document.querySelectorAll(".mlink2").forEach(go);
+    document.getElementById("mclose").addEventListener("click", function () { bar.hidden = true; try { sessionStorage.setItem("mbanner", "1"); } catch (e) {} });
+  })();
+  document.getElementById("theme").addEventListener("click", function () {
+    var root = document.documentElement;
+    var dark = root.dataset.theme ? root.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Hero animation: tokens travel through a pipeline of boxes, like  a | b | c  . */
+(function () {
+  var host = document.getElementById("scene");
+  if (!host) return;
+  if (!window.THREE) { host.hidden = true; return; }
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { host.hidden = true; return; }
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  host.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  camera.position.set(0, 2.6, 11);
+  camera.lookAt(0, 0, 0);
+  var group = new THREE.Group();
+  scene.add(group);
+
+  var cssVar = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888888"; };
+  var X0 = -5.4, X1 = 5.4, nodeX = [-4, -1.33, 1.33, 4];
+  var nodes = nodeX.map(function (x, i) {
+    var geo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+    var fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12 }));
+    var edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial());
+    var box = new THREE.Group();
+    box.add(fill); box.add(edges);
+    box.position.set(x, 0, 0);
+    group.add(box);
+    return { box: box, fill: fill, edges: edges, phase: i * 1.3 };
+  });
+  var pipe = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0 - 0.6, 0, 0), new THREE.Vector3(X1 + 0.6, 0, 0)]),
+    new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }));
+  group.add(pipe);
+
+  var tokens = [];
+  for (var i = 0; i < 16; i++) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial());
+    group.add(m);
+    tokens.push({ mesh: m, t: i / 16, speed: 0.045 + (i % 3) * 0.012, lane: ((i * 7) % 5 - 2) * 0.12, accent: i % 3 !== 0 });
+  }
+
+  var colorKey = "", accent = new THREE.Color(), ink = new THREE.Color(), line = new THREE.Color();
+  function recolor() {
+    var key = cssVar("--accent") + cssVar("--fg") + cssVar("--muted");
+    if (key === colorKey) return;
+    colorKey = key;
+    accent.set(cssVar("--accent")); ink.set(cssVar("--fg")); line.set(cssVar("--muted"));
+    nodes.forEach(function (n) { n.edges.material.color.copy(accent); n.fill.material.color.copy(accent); });
+    pipe.material.color.copy(line);
+    tokens.forEach(function (k) { k.mesh.material.color.copy(k.accent ? accent : ink); });
+  }
+
+  function size() {
+    var w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w / h < 1.4 ? 46 : 38;
+    camera.updateProjectionMatrix();
+  }
+
+  var clock = 0;
+  function frame(dt) {
+    clock += dt;
+    group.rotation.y = Math.sin(clock * 0.35) * 0.45;
+    group.rotation.x = 0.22 + Math.sin(clock * 0.27) * 0.06;
+    tokens.forEach(function (k) {
+      k.t = (k.t + k.speed * dt) % 1;
+      var x = X0 + (X1 - X0) * k.t;
+      k.mesh.position.set(x, Math.sin(clock * 2 + k.lane * 20) * 0.04 + k.lane * 0.2, k.lane);
+    });
+    nodes.forEach(function (n, i) {
+      var glow = 0;
+      tokens.forEach(function (k) {
+        var d = Math.abs(k.mesh.position.x - nodeX[i]);
+        if (d < 1.2) glow = Math.max(glow, 1 - d / 1.2);
+      });
+      var s = 1 + glow * 0.16;
+      n.box.scale.set(s, s, s);
+      n.box.rotation.y = clock * 0.25 + n.phase;
+      n.fill.material.opacity = 0.1 + glow * 0.22;
+    });
+    renderer.render(scene, camera);
+  }
+
+  var running = false, last = 0, visible = true;
+  function loop(now) {
+    if (!running) return;
+    var dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    recolor();
+    frame(dt);
+    requestAnimationFrame(loop);
+  }
+  function update() {
+    var want = visible && !document.hidden && !reduce && !host.hidden && host.offsetParent !== null;
+    if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
+    else if (!want) { running = false; }
+  }
+  function still() { size(); recolor(); frame(0); }
+
+  if (window.ResizeObserver) new ResizeObserver(function () { size(); if (!running) still(); }).observe(host);
+  else window.addEventListener("resize", size);
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; update(); }).observe(host);
+  document.addEventListener("visibilitychange", update);
+  window.addEventListener("hashchange", function () { setTimeout(update, 0); });
+  var theme = document.getElementById("theme");
+  if (theme) theme.addEventListener("click", function () { setTimeout(function () { if (!running) still(); }, 0); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (!running) still(); });
+  still();
+  clock = 6;  // start with the boxes already turned a little
+  update();
+})();
+</script>
+
+</body>
+</html>

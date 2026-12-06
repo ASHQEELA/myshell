@@ -114,7 +114,9 @@ jobs:
           taps="$(brew --repository)/Library/Taps/ashqeela"
           mkdir -p "$taps"
           ln -s "$PWD/tap-repo" "$taps/homebrew-tap"
-          brew trust ashqeela/tap || true
+          brew developer on
+          brew tap homebrew/core
+          brew trust homebrew/core ashqeela/tap || true
           brew update-python-resources ashqeela/tap/myshell-py
       - name: Install and test it
         run: |

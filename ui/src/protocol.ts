@@ -80,7 +80,25 @@ export interface GitStatus {
 }
 export interface GitDiff { lines: string[]; truncated: boolean }
 
+export interface MailConfig {
+  address: string; name: string; username: string;
+  smtp_host: string; smtp_port: number | string; smtp_security: string; imap_host: string; imap_port: number | string;
+  configured: boolean; note: string;
+  preset?: Partial<Record<'smtp_host' | 'smtp_port' | 'smtp_security' | 'imap_host' | 'imap_port', string | number>>;
+  preset_note?: string;
+}
+export interface MailItem { uid: string; from: string; address: string; subject: string; date: string; unread: boolean }
+export interface MailMessage {
+  uid: string; from: string; to: string; cc: string; subject: string; date: string; message_id: string;
+  reply_to: string; body: string; attachments: string[];
+}
+
 export interface Methods {
+  mail_config: [{ address?: string }, MailConfig];
+  mail_setup: [{ values: Record<string, unknown>; password?: string; test?: boolean }, MailConfig];
+  mail_inbox: [{ limit?: number; folder?: string }, { items: MailItem[]; folder: string }];
+  mail_read: [{ uid: string; folder?: string }, MailMessage];
+  mail_send: [{ to: string; subject: string; body: string; cc?: string; attachments?: string[]; reply_to_id?: string }, { ok: boolean; to: string[] }];
   env_list: [Record<string, never>, { aliases: Array<{ name: string; value: string }>; vars: Array<{ name: string; value: string; exported: boolean }>; functions: string[] }];
   sysinfo: [Record<string, never>, { cpu: number | null; memPercent: number | null; memUsedKb: number | null; memTotalKb: number | null }];
   git_status: [Record<string, never>, GitStatus];
