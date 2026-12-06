@@ -229,7 +229,7 @@ describe('code program', () => {
     app.key(key('r', { ctrl: true }));
     await flush();
     expect(readFileSync(join(dir, 'job.py'), 'utf8')).toBe('print(1)\n');
-    expect(h.ran[0]).toMatch(/^python3? .*job\.py$/);
+    expect(h.ran[0]).toMatch(/^python3? "?.*job\.py"?$/);
     expect(app.out).toEqual(['hello', 'world']);
     expect(app.exit).toBe(0);
     expect(app.rows(P, 60, 20).length).toBe(20);

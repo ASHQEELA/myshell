@@ -23,7 +23,7 @@ You do not edit the version or the hashes by hand.
 2. `Release` publishes to PyPI. `Executables` builds the single files and attaches them to the release with `SHA256SUMS.txt`.
 3. When `Executables` finishes, `Packages` starts.
    - Scoop: it writes `bucket/myshell.json` in `scoop-bucket` with the new version and the hash of `myshell-windows.exe`.
-   - Homebrew: it waits until the version is on PyPI, writes `Formula/myshell-py.rb` in `homebrew-tap`, fills in the dependencies with `brew update-python-resources`, installs the formula and runs its test. It pushes only when the test passes.
+   - Homebrew: it waits until the version is on PyPI, writes `Formula/myshell-py.rb` in `homebrew-tap`, fills in the dependencies from PyPI, installs the formula and runs its test. It pushes only when the test passes.
 
 To run it again for a tag, open Actions, choose `Packages`, click Run workflow and type the tag.
 

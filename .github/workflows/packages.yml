@@ -109,15 +109,13 @@ jobs:
         run: |
           mkdir -p tap-repo/Formula
           python3 main/.github/scripts/update_formula.py main/packaging/homebrew/myshell-py.rb tap-repo/Formula/myshell-py.rb "$VERSION" "$SDIST_SHA"
-      - name: Fill in the dependencies
+      - name: Fill in the dependencies from PyPI
         run: |
           taps="$(brew --repository)/Library/Taps/ashqeela"
           mkdir -p "$taps"
           ln -s "$PWD/tap-repo" "$taps/homebrew-tap"
-          brew developer on
-          brew tap homebrew/core
-          brew trust homebrew/core ashqeela/tap || true
-          brew update-python-resources ashqeela/tap/myshell-py
+          python3 main/.github/scripts/fill_resources.py tap-repo/Formula/myshell-py.rb
+          brew trust ashqeela/tap || true
       - name: Install and test it
         run: |
           brew install --build-from-source ashqeela/tap/myshell-py

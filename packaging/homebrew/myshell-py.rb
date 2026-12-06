@@ -10,7 +10,7 @@ class MyshellPy < Formula
   depends_on "python@3.13"
   depends_on "node" => :recommended # the full-screen app needs Node.js 20 or newer
 
-  # Run `brew update-python-resources myshell` to fill in the packages below.
+  # The workflow fills in the packages below from PyPI.
   resource "prompt-toolkit" do
     url "https://files.pythonhosted.org/packages/source/p/prompt_toolkit/prompt_toolkit-3.0.48.tar.gz"
     sha256 "REPLACE"
