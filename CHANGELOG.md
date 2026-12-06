@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/PyShell/releases).
+All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
+
+## 0.7.0
+
+Programs
+- `draw`: block art canvas with mouse, seven tools, sixteen colors, undo and redo. Saves `.txt`, `.ans`, `.svg` and `.png`.
+- `code`: editor with color for Python, JavaScript and shell. Runs the file and shows the output.
+- `mail`: read the inbox with IMAP and send with SMTP. Works from the screen and from the plain prompt.
 
 ## 0.6.0
 

@@ -156,6 +156,15 @@ def run_streamed(state: ShellState, line: str, emit: Callable[[str], None], stdi
     return status
 
 
+SLOW_METHODS = ("procs", "sched", "files", "sysinfo", "env_list", "git_status", "git_diff", "git_stage",
+                "mail_config", "mail_setup", "mail_inbox", "mail_read", "mail_send")
+
+
+def _error_text(e: Exception) -> str:
+    from .mailer import MailError
+    return str(e) if isinstance(e, MailError) else f"{type(e).__name__}: {e}"
+
+
 class Engine:
     def __init__(self, state: ShellState, channel: Channel):
         self.state = state
@@ -173,6 +182,8 @@ class Engine:
             "shutdown": self.shutdown, "stdin": self.stdin, "eof": self.eof,
             "git_status": self.git_status, "git_diff": self.git_diff, "git_stage": self.git_stage,
             "commands": self.commands, "sysinfo": self.sysinfo, "env_list": self.env_list,
+            "mail_config": self.mail_config, "mail_setup": self.mail_setup, "mail_inbox": self.mail_inbox,
+            "mail_read": self.mail_read, "mail_send": self.mail_send,
         }
         from .sysstats import Sampler
         self.sampler = Sampler()
@@ -210,7 +221,7 @@ class Engine:
             self.start_run(rid, str(params.get("line", "")))
             return
         handler = self.handlers.get(str(method))
-        if method in ("procs", "sched", "files", "sysinfo", "env_list", "git_status", "git_diff", "git_stage") and handler is not None:
+        if method in SLOW_METHODS and handler is not None:
             # slow reads must not hold up keystroke requests behind them
             threading.Thread(target=self._answer, args=(rid, handler, params), daemon=True).start()
             return
@@ -226,7 +237,7 @@ class Engine:
         try:
             self.chan.send({"id": rid, "result": handler(params)})
         except Exception as e:
-            self.chan.send({"id": rid, "error": f"{type(e).__name__}: {e}"})
+            self.chan.send({"id": rid, "error": _error_text(e)})
 
     # --- running commands
     def start_run(self, rid: Any, line: str) -> None:
@@ -421,6 +432,35 @@ class Engine:
 
     def sysinfo(self, p: Dict[str, Any]) -> Dict[str, Any]:
         return self.sampler.snapshot()
+
+    # --- mail (see mailer.py). Every call talks to a server, so all of them run on worker threads.
+    def mail_config(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import mailer
+        out = mailer.public_config()
+        guess = mailer.preset_for(str(p.get("address", ""))) if p.get("address") else {}
+        out["preset"] = {k: v for k, v in guess.items() if k != "note"}
+        out["preset_note"] = guess.get("note", "")
+        return out
+
+    def mail_setup(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import mailer
+        out = mailer.save_config(p.get("values") or {}, p.get("password") or None)
+        if p.get("test"):
+            mailer.test_login()
+        return out
+
+    def mail_inbox(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import mailer
+        return mailer.inbox(int(p.get("limit", 30)), str(p.get("folder", "INBOX")))
+
+    def mail_read(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import mailer
+        return mailer.read(str(p.get("uid", "")), str(p.get("folder", "INBOX")))
+
+    def mail_send(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import mailer
+        return mailer.send(str(p.get("to", "")), str(p.get("subject", "")), str(p.get("body", "")), str(p.get("cc", "")),
+                           [str(a) for a in p.get("attachments") or []], str(p.get("reply_to_id", "")))
 
     def env_list(self, p: Dict[str, Any]) -> Dict[str, Any]:
         """Aliases, variables and functions for the Env panel."""

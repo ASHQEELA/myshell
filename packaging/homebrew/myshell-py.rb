@@ -2,7 +2,7 @@ class MyshellPy < Formula
   include Language::Python::Virtualenv
 
   desc "Unix-style shell written in Python, with a full-screen app and a guide called Pip"
-  homepage "https://github.com/ASHQEELA/PyShell"
+  homepage "https://github.com/ASHQEELA/myshell"
   url "https://files.pythonhosted.org/packages/source/m/myshell-py/myshell_py-0.6.0.tar.gz"
   sha256 "REPLACE_WITH_SHA256_OF_THE_PYPI_SOURCE_FILE"
   license :cannot_represent
@@ -10,7 +10,7 @@ class MyshellPy < Formula
   depends_on "python@3.14"
   depends_on "node" => :recommended # the full-screen app needs Node.js 20 or newer
 
-  # Run `brew update-python-resources myshell-py` to fill in the packages below.
+  # Run `brew update-python-resources myshell` to fill in the packages below.
   resource "prompt-toolkit" do
     url "https://files.pythonhosted.org/packages/source/p/prompt_toolkit/prompt_toolkit-3.0.48.tar.gz"
     sha256 "REPLACE"

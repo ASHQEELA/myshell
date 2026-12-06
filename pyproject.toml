@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "myshell-py"
-version = "0.6.4"
+version = "0.7.0"
 description = "A Unix-style shell written in Python, with a built-in guide."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -28,10 +28,10 @@ classifiers = [
 dependencies = ["prompt_toolkit>=3.0.36"]
 
 [project.urls]
-Homepage = "https://github.com/ASHQEELA/PyShell"
-Source = "https://github.com/ASHQEELA/PyShell"
-Issues = "https://github.com/ASHQEELA/PyShell/issues"
-Changelog = "https://github.com/ASHQEELA/PyShell/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/ASHQEELA/myshell"
+Source = "https://github.com/ASHQEELA/myshell"
+Issues = "https://github.com/ASHQEELA/myshell/issues"
+Changelog = "https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "pyflakes>=3.0"]

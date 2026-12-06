@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/logo.png" alt="myshell logo" width="96" height="96">
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/logo.png" alt="myshell logo" width="96" height="96">
 
 # myshell
 
@@ -10,7 +10,7 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 
 [![PyPI](https://img.shields.io/pypi/v/myshell-py?color=4c8bf5&label=PyPI)](https://pypi.org/project/myshell-py/)
 [![Python](https://img.shields.io/pypi/pyversions/myshell-py?color=4c8bf5)](https://pypi.org/project/myshell-py/)
-[![CI](https://img.shields.io/github/actions/workflow/status/ASHQEELA/PyShell/ci.yml?branch=main&label=CI)](https://github.com/ASHQEELA/PyShell/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/ASHQEELA/myshell/ci.yml?branch=main&label=CI)](https://github.com/ASHQEELA/myshell/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-4c8bf5)](#versions-and-support)
 [![License](https://img.shields.io/badge/license-Myshell-4c8bf5)](LICENSE)
 [![Downloads](https://img.shields.io/pepy/dt/myshell-py?color=4c8bf5)](https://pepy.tech/project/myshell-py)
@@ -19,7 +19,7 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 
 <br>
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
 
 </div>
 
@@ -38,9 +38,9 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 | uv (install) | `uv tool install myshell-py` |
 | pipx | `pipx install myshell-py` |
 | pip | `pip install myshell-py` |
-| Scoop (Windows) | `scoop install myshell` after the bucket is set up, see [packaging](packaging/) |
+| Scoop (Windows) | `scoop install myshell-py` after the bucket is set up, see [packaging](packaging/) |
 | Homebrew | `brew install ASHQEELA/tap/myshell-py` after the tap is set up, see [packaging](packaging/) |
-| Single file | Download for Windows, macOS or Linux from [Releases](https://github.com/ASHQEELA/PyShell/releases). No Python needed. |
+| Single file | Download for Windows, macOS or Linux from [Releases](https://github.com/ASHQEELA/myshell/releases). No Python needed. |
 
 The package is `myshell-py`. It installs the commands `myshell` and `myshell-py`.
 
@@ -62,12 +62,12 @@ guide                            open Pip's lessons
 
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/git.png" alt="Git panel with a diff"><br><b>Git panel</b> (<code>Ctrl+B</code>). Stage files, read the diff and commit without leaving the screen.</td>
-<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/palette.png" alt="Search palette"><br><b>Search</b> (<code>Ctrl+K</code>). Find commands, history, files and actions by a few letters.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/git.png" alt="Git panel with a diff"><br><b>Git panel</b> (<code>Ctrl+B</code>). Stage files, read the diff and commit without leaving the screen.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/palette.png" alt="Search palette"><br><b>Search</b> (<code>Ctrl+K</code>). Find commands, history, files and actions by a few letters.</td>
 </tr>
 </table>
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/guide.png" alt="Pip guide menu with 13 lessons" width="900">
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/guide.png" alt="Pip guide menu with 13 lessons" width="900">
 
 **Pip, the guide.** Thirteen lessons, a cheat sheet and a quiz. Run `guide` in the app or in the plain prompt.
 
@@ -75,7 +75,36 @@ guide                            open Pip's lessons
 
 Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch with `theme NAME`. Every text color passes a 4.5:1 contrast check.
 
-<img src="https://raw.githubusercontent.com/ASHQEELA/PyShell/main/assets/screens/themes.png" alt="Ocean, sunset and light themes" width="700">
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/themes.png" alt="Ocean, sunset and light themes" width="700">
+
+## Programs
+
+Three small programs open inside the screen. Type the name.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/draw.png" alt="Draw program with a block art canvas" width="900">
+
+**draw**. A block art canvas. Draw with the mouse or the arrow keys.
+- Tools: pen, eraser, fill, line, rectangle, box, color picker.
+- Sixteen colors. Undo and redo.
+- Save as `.txt`, `.ans`, `.svg` or `.png`. A saved `.png` opens again for editing.
+- Run `draw art.png` to open a file.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/code.png" alt="Code editor with output pane" width="900">
+
+**code**. An editor with color for Python, JavaScript and shell.
+- `Ctrl+S` saves. `Ctrl+R` or `F5` runs the file and shows the output below.
+- `Ctrl+F` finds. `Ctrl+G` goes to a line. `Ctrl+Z` and `Ctrl+Y` undo and redo.
+- `Ctrl+T` shows or hides the output. `Esc` leaves. Press it twice with unsaved changes.
+- Run `code app.py` to open a file.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/mail.png" alt="Mail inbox and reading pane" width="900">
+
+**mail**. Read your inbox with IMAP. Send with SMTP.
+- Press `s` for the account form. Gmail, Outlook, Yahoo and iCloud fill in the servers for you.
+- Use an app password, not your normal password. Gmail and Outlook require one.
+- The password goes to your system keyring. Without a keyring it goes to `~/.myshell/mail.json` with owner-only rights. You can also set `MYSHELL_MAIL_PASSWORD`.
+- Keys: `Enter` read, `c` write, `r` reply, `u` refresh, `Esc` leave.
+- In the plain prompt: `mail inbox`, `mail read 3`, `mail send you@example.com -s "Hi" -m "Text"`.
 
 ## What you get
 
@@ -109,7 +138,7 @@ Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch w
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.6.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/PyShell/releases). |
+| myshell | **0.7.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |
@@ -127,9 +156,9 @@ pip show myshell-py
 ### Upgrade
 
 ```
-uv tool upgrade myshell-py
-pipx upgrade myshell-py
-pip install -U myshell-py
+uv tool upgrade myshell
+pipx upgrade myshell
+pip install -U myshell
 ```
 
 ## Plugins
