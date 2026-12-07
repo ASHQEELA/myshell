@@ -26,6 +26,10 @@ export const HELP: Array<[string, string]> = [
   ['mail', 'send and read mail. Press s to add your account'],
   ['http', 'send requests. Ctrl+R sends, Ctrl+S saves, Ctrl+O opens saved ones'],
   ['notes', 'tasks and notes. a adds a task, n a note, Space ticks'],
+  ['json FILE', 'browse a JSON file as a tree. / searches, y copies the path'],
+  ['play [snake|2048]', 'two small games'],
+  ['calc', 'calculator with history. In the prompt: calc 2 * (3 + 4)'],
+  ['timer [25m]', 'focus timer, breaks and stopwatch. Space starts'],
   ['Esc', 'leave a program. Ctrl+Q quits myshell'],
 ];
 

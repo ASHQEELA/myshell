@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.9.0
+
+Programs
+- `json`: tree viewer for JSON files with search and path copy.
+- `play`: snake and 2048 with saved best scores.
+- `calc`: calculator with history, names and the last answer. The `calc` command works in the plain prompt too.
+- `timer`: focus timer, breaks, stopwatch and countdowns such as `timer 10m`.
+
 ## 0.8.0
 
 Programs

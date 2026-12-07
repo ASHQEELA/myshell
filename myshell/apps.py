@@ -1,8 +1,11 @@
-"""Commands for the small programs: draw, code, mail, http and notes.
+"""Commands for the small programs: draw, code, mail, http, notes, json, play, calc and timer.
 
 The programs run full screen inside the myshell screen, which handles these names itself.
 In the plain prompt, `draw` and `code` point to the screen, and `mail` works as a command."""
+import ast
 import getpass
+import math
+import operator
 import os
 import sys
 from typing import List, TextIO
@@ -21,6 +24,10 @@ def _screen_only(name: str, extra: str):
 
 builtin_draw = _screen_only("draw", "In the plain prompt, use edit to change text files.")
 builtin_code = _screen_only("code", "In the plain prompt, use edit FILE to change a file.")
+
+builtin_json = _screen_only("json", "In the plain prompt, use cat FILE to print a file.")
+builtin_play = _screen_only("play", "Games: snake and 2048.")
+builtin_timer = _screen_only("timer", "In the plain prompt, use sleep SECONDS to wait.")
 
 
 USAGE = """usage:
@@ -229,4 +236,65 @@ def builtin_notes(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int
         return 1
 
 
-BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code, "http": builtin_http, "notes": builtin_notes}
+# ---- calc: a safe calculator for the plain prompt. The screen has its own program with the same rules.
+_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow}
+_FUNCS = {"sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "tan": math.tan, "log": math.log10, "ln": math.log,
+          "abs": abs, "round": round, "floor": math.floor, "ceil": math.ceil, "exp": math.exp}
+_CONSTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
+
+
+class CalcError(Exception):
+    pass
+
+
+def calc_eval(text: str) -> float:
+    def go(n):
+        if isinstance(n, ast.Expression):
+            return go(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+            v = go(n.operand)
+            return -v if isinstance(n.op, ast.USub) else v
+        if isinstance(n, ast.BinOp) and type(n.op) in _BIN:
+            a, b = go(n.left), go(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 10000:
+                raise CalcError("that power is too large")
+            return _BIN[type(n.op)](a, b)
+        if isinstance(n, ast.Name) and n.id in _CONSTS:
+            return _CONSTS[n.id]
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUNCS and not n.keywords and len(n.args) in (1, 2):
+            return _FUNCS[n.func.id](*[go(a) for a in n.args])
+        raise CalcError("I can only do numbers, + - * / % ^, brackets and functions such as sqrt")
+    try:
+        tree = ast.parse(text.replace("^", "**").strip(), mode="eval")
+        return go(tree)
+    except ZeroDivisionError:
+        raise CalcError("cannot divide by zero")
+    except (SyntaxError, ValueError, OverflowError, TypeError) as e:
+        if isinstance(e, ValueError) and "math domain" in str(e):
+            raise CalcError("that has no answer in real numbers")
+        raise CalcError("could not read that. Try something like 2 * (3 + 4)")
+
+
+def calc_format(v: float) -> str:
+    if isinstance(v, int) or (isinstance(v, float) and v.is_integer() and abs(v) < 1e15):
+        return str(int(v))
+    return "%.12g" % v
+
+
+def builtin_calc(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    if not args:
+        print("usage: calc EXPRESSION   for example: calc 2 * (3 + 4)  or  calc sqrt(2) ^ 3", file=stderr)
+        return 2
+    try:
+        print(calc_format(calc_eval(" ".join(args))), file=stdout)
+        return 0
+    except CalcError as e:
+        print(f"calc: {e}", file=stderr)
+        return 1
+
+
+BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code, "http": builtin_http, "notes": builtin_notes,
+            "json": builtin_json, "play": builtin_play, "calc": builtin_calc, "timer": builtin_timer}

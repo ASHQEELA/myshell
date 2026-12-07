@@ -60,3 +60,28 @@ def test_mail_usage(sh):
     r = sh("mail nonsense; echo $?")
     assert "usage" in r.err and r.out.strip() == "2"
     assert "mail send" in sh("mail help").out
+
+
+def run_calc(args):
+    out, err = io.StringIO(), io.StringIO()
+    return apps.builtin_calc(None, args, out, err), out.getvalue().strip(), err.getvalue()
+
+
+def test_calc_command():
+    assert run_calc(["2", "*", "(3", "+", "4)"]) == (0, "14", "")
+    assert run_calc(["2^10"])[1] == "1024"
+    assert run_calc(["7/2"])[1] == "3.5"
+    assert run_calc(["0.1+0.2"])[1] == "0.3"
+    assert run_calc(["sqrt(16)+pi*0"])[1] == "4"
+    assert run_calc(["10", "%", "3"])[1] == "1"
+    assert run_calc(["1/0"])[0] == 1
+    assert run_calc(["sqrt(-1)"])[0] == 1
+    assert run_calc(["9**99999"])[0] == 1
+    for bad in ("__import__('os')", "open('x')", "[1]", "a+1", "'a'*3", "True+1"):
+        assert run_calc([bad])[0] == 1, bad
+    assert run_calc([])[0] == 2
+
+
+def test_screen_only_programs_point_to_the_screen(sh):
+    for name in ("json", "play", "timer"):
+        assert "full-screen" in sh(name).err

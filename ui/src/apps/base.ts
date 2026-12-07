@@ -6,7 +6,7 @@ import type { Tone } from '../store.js';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
-export type AppKind = 'draw' | 'code' | 'mail' | 'http' | 'notes';
+export type AppKind = 'draw' | 'code' | 'mail' | 'http' | 'notes' | 'json' | 'play' | 'calc' | 'timer';
 
 /** What a program gets from the screen. */
 export interface AppHost {

@@ -79,7 +79,7 @@ Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch w
 
 ## Programs
 
-Five small programs open inside the screen. Type the name.
+Nine small programs open inside the screen. Type the name.
 
 <img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/draw.png" alt="Draw program with a block art canvas" width="900">
 
@@ -123,6 +123,34 @@ Five small programs open inside the screen. Type the name.
 - Everything lives in `~/.myshell/notes.json`.
 - In the plain prompt: `notes add buy milk`, `notes done 1`, `notes note Ideas -m text`, `notes rm 2`.
 
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/json.png" alt="JSON tree viewer" width="900">
+
+**json**. Browse a JSON file as a tree. Run `json response.json`.
+- `→` opens a node and `←` closes it. `e` opens everything. `c` closes everything.
+- `/` searches keys and values. `n` and `N` jump between matches.
+- `y` copies the path, such as `$.profile.links.site`. `Y` copies the value.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/play.png" alt="2048 game" width="900">
+
+**play**. Two games: snake and 2048. Run `play`, `play snake` or `play 2048`.
+- Arrow keys or `WASD` move. `r` starts again. `p` pauses snake. `Esc` goes back to the menu.
+- Best scores are kept in `~/.myshell/scores.json`.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/calc.png" alt="Calculator with history" width="900">
+
+**calc**. A calculator with history.
+- Use `+ - * / // % ^`, brackets and `sqrt sin cos tan log ln abs round floor ceil exp`. Constants are `pi`, `e` and `tau`.
+- The last answer is `ans`. Set a name with `x = 12`.
+- In the plain prompt: `calc 2 * (3 + 4)`.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/timer.png" alt="Countdown timer with big digits" width="900">
+
+**timer**. Focus timer with breaks and a stopwatch.
+- `Space` starts and pauses. `Tab` changes between Focus (25 minutes), Short break, Long break and Stopwatch. `+` and `-` change the minutes.
+- Run `timer 10m`, `timer 90s` or `timer 1h30m` for a countdown. The terminal bell rings when time is up.
+
+These names replace other commands with the same name inside the screen, such as `play` from SoX. Use the full path to run those.
+
 ## What you get
 
 | Area | Highlights |
@@ -155,7 +183,7 @@ Five small programs open inside the screen. Type the name.
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.8.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.9.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

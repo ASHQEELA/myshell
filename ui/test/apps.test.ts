@@ -9,6 +9,10 @@ import { CodeApp, runnerFor } from '../src/apps/code.js';
 import { MailApp, addressOf, replyBody } from '../src/apps/mail.js';
 import { HttpApp, formatSize, wrapPieces, METHODS } from '../src/apps/http.js';
 import { NotesApp, visibleItems } from '../src/apps/notes.js';
+import { CalcApp, CalcError, evaluate, formatNumber } from '../src/apps/calc.js';
+import { JsonApp, childPath, findMatches, flatten, describe as jdescribe } from '../src/apps/json.js';
+import { Game2048, PlayApp, SnakeGame, loadScores } from '../src/apps/play.js';
+import { TimerApp, bigDigits, clock, parseDuration } from '../src/apps/timer.js';
 import { TextBuf } from '../src/apps/textbuf.js';
 import { decodePng, crc32 } from '../src/apps/png.js';
 import { highlightLine, langOf } from '../src/apps/highlight.js';
@@ -544,5 +548,225 @@ describe('notes program', () => {
     for (const w of [40, 60, 120]) expect(app.rows(P, w, 18).length).toBe(18);
     expect(parseAppLine('notes')).toEqual({ kind: 'notes', args: [] });
     expect(parseAppLine('notes add milk')).toBeNull();
+  });
+});
+
+
+describe('calculator', () => {
+  it('follows the order of sums', () => {
+    expect(evaluate('2 + 3 * 4')).toBe(14);
+    expect(evaluate('(2 + 3) * 4')).toBe(20);
+    expect(evaluate('2 ^ 3 ^ 2')).toBe(512);
+    expect(evaluate('-2 ^ 2')).toBe(-4);
+    expect(evaluate('2 * -3')).toBe(-6);
+    expect(evaluate('7 // 2')).toBe(3);
+    expect(evaluate('-7 % 3')).toBe(2);
+    expect(evaluate('sqrt(16) + abs(-2)')).toBe(6);
+    expect(evaluate('round(3.14159, 2)')).toBe(3.14);
+    expect(evaluate('2 pi' .replace(' pi', ' * pi'))).toBeCloseTo(6.28318, 4);
+    expect(evaluate('ans * 2', { ans: 21 })).toBe(42);
+  });
+  it('explains what went wrong', () => {
+    for (const [text, word] of [['1 / 0', 'divide'], ['sqrt(-1)', 'no answer'], ['2 +', 'number'], ['(1 + 2', 'bracket'], ['foo(1)', 'function'], ['x + 1', 'know'], ['2 ^ 99999', 'large'], ['', 'sum'], ['1 2', 'expect']] as const) {
+      expect(() => evaluate(text), text).toThrow(CalcError);
+      try { evaluate(text); } catch (e) { expect((e as Error).message).toContain(word); }
+    }
+  });
+  it('formats numbers like the command does', () => {
+    expect([formatNumber(14), formatNumber(0.1 + 0.2), formatNumber(7 / 2), formatNumber(1 / 3)]).toEqual(['14', '0.3', '3.5', '0.333333333333']);
+  });
+  it('keeps a history, names and the last answer', () => {
+    const copied: string[] = [];
+    const h = host(tmp()); (h as AppHost).copy = (t) => { copied.push(t); };
+    const app = new CalcApp(h as AppHost);
+    const type = (t: string) => { for (const ch of t) app.key(key(ch)); app.key(key('', { return: true })); };
+    type('x = 12'); type('x * 2'); type('ans + 1'); type('1 / 0'); type('pi = 3');
+    expect(app.history.map((e) => e.result ?? e.error)).toEqual(['x = 12', '24', '25', 'You cannot divide by zero', 'pi is taken']);
+    app.key(key('y', { ctrl: true }));
+    expect(copied).toEqual(['25']);
+    app.key(key('', { upArrow: true }));
+    expect(app.input.text()).toBe('pi = 3');
+    const shown = txt(app.rows(P, 60, 12));
+    expect(shown).toContain('= 25');
+    expect(shown).toContain('! You cannot divide by zero');
+    expect(app.rows(P, 60, 12).length).toBe(12);
+    expect(app.key(key('', { escape: true }))).toBe(true);
+    expect(parseAppLine('calc')).toEqual({ kind: 'calc', args: [] });
+    expect(parseAppLine('calc 2+2')).toBeNull();
+  });
+});
+
+describe('json program', () => {
+  const sample = { name: 'Ada', tags: ['x', 'y'], deep: { 'a b': { n: 1 } }, empty: {}, ok: true, none: null };
+  const dirWith = (data: string) => { const d = tmp(); writeFileSync(join(d, 'd.json'), data); return d; };
+  it('builds paths that can be pasted into code', () => {
+    expect([childPath('$', 'name'), childPath('$', 'a b'), childPath('$.tags', 0)]).toEqual(['$.name', '$["a b"]', '$.tags[0]']);
+    expect(jdescribe([1, 2])).toBe('array, 2 items');
+    expect(jdescribe({ a: 1 })).toBe('object, 1 key');
+  });
+  it('opens, expands, searches and copies', () => {
+    const copied: string[] = [];
+    const h = host(dirWith(JSON.stringify(sample))); (h as AppHost).copy = (t) => { copied.push(t); };
+    const app = new JsonApp(h as AppHost, 'd.json');
+    expect(app.mode).toBe('tree');
+    expect(flatten(app.root!).length).toBe(7);
+    app.key(key('', { downArrow: true })); app.key(key('', { downArrow: true }));   // tags
+    app.key(key('', { rightArrow: true }));
+    expect(app.rowsList.map((n) => n.path)).toContain('$.tags[1]');
+    app.key(key('y'));
+    expect(copied).toEqual(['$.tags']);
+    app.key(key('Y'));
+    expect(JSON.parse(copied[1]!)).toEqual(['x', 'y']);
+    app.key(key('/'));
+    for (const ch of 'n') app.key(key(ch));
+    app.key(key('', { return: true }));
+    expect(findMatches(app.root!, 'a b').length).toBe(1);
+    app.key(key('/')); app.prompt.set('a b'); app.key(key('', { return: true }));
+    expect(app.current?.path).toBe('$.deep["a b"]');
+    app.key(key('', { rightArrow: true }));
+    expect(txt(app.rows(P, 70, 14))).toContain('a b');
+    app.key(key('c'));
+    expect(app.rowsList.length).toBe(7);   // the top level stays open
+    app.key(key('e'));
+    expect(app.rowsList.length).toBeGreaterThan(7);
+    expect(app.rows(P, 70, 14).length).toBe(14);
+  });
+  it('says plainly when the file is missing or broken', () => {
+    const missing = new JsonApp(host(tmp()) as AppHost, 'none.json');
+    expect(missing.error).toContain('no file called none.json');
+    expect(missing.mode).toBe('open');
+    const bad = new JsonApp(host(dirWith('{"a": ')) as AppHost, 'd.json');
+    expect(bad.error).toContain('not valid JSON');
+    expect(parseAppLine('json data.json')).toEqual({ kind: 'json', args: ['data.json'] });
+  });
+  it('asks for a file when none is given', () => {
+    const d = dirWith('[1,2,3]');
+    const app = new JsonApp(host(d) as AppHost);
+    expect(app.mode).toBe('open');
+    for (const ch of 'd.json') app.key(key(ch));
+    app.key(key('', { return: true }));
+    expect(app.mode).toBe('tree');
+    expect(app.rowsList.length).toBe(4);
+  });
+});
+
+describe('games', () => {
+  it('snake eats, grows and dies on a wall', () => {
+    const g = new SnakeGame(10, 6, () => 0);
+    g.food = { x: g.body[0]!.x + 1, y: g.body[0]!.y };
+    g.step();
+    expect([g.score, g.body.length]).toEqual([1, 4]);
+    g.turn('left');      // straight back is ignored
+    g.step();
+    expect(g.dir).toBe('right');
+    g.turn('up'); g.step(); g.step(); g.step(); g.step();
+    expect(g.alive).toBe(false);
+    expect(g.body.length).toBe(4);
+  });
+  it('snake dies when it bites itself', () => {
+    const g = new SnakeGame(10, 10, () => 0);
+    g.body = [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 4, y: 6 }, { x: 4, y: 5 }, { x: 4, y: 4 }];
+    g.food = { x: 0, y: 0 };
+    g.dir = 'up';
+    g.turn('left'); g.step();
+    expect(g.alive).toBe(false);
+  });
+  it('2048 slides, merges once and spawns a tile', () => {
+    const g = new Game2048(() => 0.99);
+    g.board = [[2, 2, 2, 2], [0, 0, 0, 0], [4, 0, 4, 8], [0, 0, 0, 0]];
+    g.score = 0;
+    expect(g.move('left')).toBe(true);
+    expect(g.board[0]).toEqual([4, 4, 0, 0]);
+    expect(g.board[2]).toEqual([8, 8, 0, 0]);
+    expect(g.score).toBe(4 + 4 + 8);
+    expect(g.board.flat().filter(Boolean).length).toBe(5);
+    expect(g.move('left')).toBe(true);
+  });
+  it('2048 ends when nothing can move and the board stays put', () => {
+    const g = new Game2048();
+    g.board = [[2, 4, 2, 4], [4, 2, 4, 2], [2, 4, 2, 4], [4, 2, 4, 8]];
+    g.over = !g.canMove();
+    expect(g.over).toBe(true);
+    expect(g.move('up')).toBe(false);
+    const before = JSON.stringify(g.board);
+    g.over = false;
+    expect(g.move('left')).toBe(false);
+    expect(JSON.stringify(g.board)).toBe(before);
+  });
+  it('plays through the menu, keeps the best score and stops its timer', () => {
+    const dir = tmp(); const file = join(dir, 'scores.json');
+    const app = new PlayApp(host(dir) as AppHost, '', file, () => 0, false);
+    expect(txt(app.rows(P, 80, 12))).toContain('Snake');
+    app.key(key('', { downArrow: true })); app.key(key('', { return: true }));
+    expect(app.mode).toBe('2048');
+    app.g2048!.board = [[2, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    app.key(key('', { leftArrow: true }));
+    expect(loadScores(file)[2048]).toBe(4);
+    expect(txt(app.rows(P, 80, 24))).toContain('Best 4');
+    app.key(key('', { escape: true }));
+    expect(app.mode).toBe('menu');
+    app.key(key('', { upArrow: true })); app.key(key('', { return: true }));
+    app.rows(P, 80, 24);
+    const s = app.snake!;
+    s.food = { x: 0, y: 0 };
+    app.advance(s.delay + 1);
+    expect(s.body.length).toBeGreaterThanOrEqual(3);
+    app.key(key('p'));
+    const x = s.body[0]!.x;
+    app.advance(1000);
+    expect(s.body[0]!.x).toBe(x);
+    expect(app.rows(P, 80, 24).length).toBe(24);
+    expect(app.key(key('', { escape: true }))).toBe(false);
+    expect(app.key(key('', { escape: true }))).toBe(true);
+    app.dispose();
+    expect(parseAppLine('play snake')).toEqual({ kind: 'play', args: ['snake'] });
+  });
+  it('starts a named game directly', () => {
+    expect(new PlayApp(host(tmp()) as AppHost, 'snake', join(tmp(), 's.json'), Math.random, false).mode).toBe('snake');
+  });
+});
+
+describe('timer program', () => {
+  it('reads durations', () => {
+    expect(['25', '10m', '90s', '1h30m', '1h 5m', '0.5', 'abc', ''].map(parseDuration)).toEqual([1500, 600, 90, 5400, 3900, 30, null, null]);
+    expect([clock(65), clock(3725), clock(-3)]).toEqual(['01:05', '1:02:05', '00:00']);
+    expect(bigDigits('12:30').length).toBe(5);
+  });
+  it('counts down, pauses and rings once', () => {
+    let t = 1000; let rings = 0;
+    const app = new TimerApp(host(tmp()) as AppHost, '10s', () => t, false, () => { rings += 1; });
+    expect(app.mode.name).toBe('Countdown');
+    expect(app.shown).toBe(10);
+    app.key(key(' '));
+    t += 4000;
+    expect(Math.round(app.shown)).toBe(6);
+    app.key(key(' '));
+    t += 60000;
+    expect(Math.round(app.shown)).toBe(6);
+    app.key(key(' '));
+    t += 7000;
+    app.tick(); app.tick();
+    expect([app.done, app.running, rings, app.shown]).toEqual([true, false, 1, 0]);
+    expect(txt(app.rows(P, 70, 16))).toContain('over');
+    app.key(key(' '));
+    expect([app.done, app.shown]).toEqual([false, 10]);
+  });
+  it('counts focus rounds, changes minutes and runs the stopwatch', () => {
+    let t = 0;
+    const app = new TimerApp(host(tmp()) as AppHost, '', () => t, false, () => {});
+    expect(app.mode.name).toBe('Focus');
+    app.key(key('+'));
+    expect(app.mode.seconds).toBe(30 * 60);
+    app.key(key('-')); app.key(key('-'));
+    expect(app.mode.seconds).toBe(20 * 60);
+    app.key(key(' ')); t += 20 * 60 * 1000 + 1; app.tick();
+    expect(app.sessions).toBe(1);
+    app.key(key('', { tab: true })); app.key(key('', { tab: true })); app.key(key('', { tab: true }));
+    expect(app.mode.name).toBe('Stopwatch');
+    app.key(key(' ')); t += 65000;
+    expect(clock(app.shown)).toBe('01:05');
+    for (const w of [30, 60, 120]) expect(app.rows(P, w, 14).length).toBe(14);
+    expect(parseAppLine('timer 10m')).toEqual({ kind: 'timer', args: ['10m'] });
+    expect(app.key(key('', { escape: true }))).toBe(true);
   });
 });
