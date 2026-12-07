@@ -12,12 +12,14 @@ and explains mistakes. Pip is an original character made for this shell.
 
 Set GUIDE=off in ~/.myshellrc to start without Pip."""
 import difflib
+import json
 import os
 import random
 import shutil
 import sys
 import tempfile
 import textwrap
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional, TextIO
@@ -632,7 +634,45 @@ def guide_enabled(state: ShellState) -> bool:
     return (state.get_variable("GUIDE") or "").lower() != "off"
 
 
+WELCOME_TEXT = (
+    "Welcome to myshell! Hi, I am Pip, your shell guide.\n"
+    "myshell runs the commands you know: pipes, lists, background jobs, scripts and history. "
+    "It works the same on Windows, macOS and Linux.\n"
+    "Start the full-screen app with myshell. It has panels for files, processes, tasks and git, "
+    "and small programs: draw, code, mail, http, notes, json, play, calc and timer.\n"
+    "Type guide to learn with examples, guide tip for a tip, and welcome to read this again."
+)
+
+
+def welcome_path() -> str:
+    return os.path.join(os.path.expanduser("~"), ".myshell", "welcome.json")
+
+
+def first_run() -> bool:
+    """True until the welcome has been shown once on this computer."""
+    return not os.path.exists(welcome_path())
+
+
+def mark_welcomed(version: str = "") -> None:
+    path = welcome_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"seen": version, "at": time.strftime("%Y-%m-%d %H:%M")}, f)
+    except OSError:
+        pass  # without the file Pip just welcomes again next time
+
+
+def welcome(out: TextIO) -> None:
+    say(WELCOME_TEXT, "happy", out)
+
+
 def greeting(state: ShellState, out: TextIO) -> None:
+    if first_run():
+        from .cli import package_version
+        welcome(out)
+        mark_welcomed(package_version())
+        return
     say("Hi, I am Pip, your shell guide. Type guide for a tour, or start typing. "
         f"Tip: {tip()}", "happy", out)
 

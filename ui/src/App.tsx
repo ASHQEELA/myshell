@@ -40,6 +40,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
       procsBusy = true;
       void controller.refreshProcs().catch(() => undefined).finally(() => { procsBusy = false; });
     }, 2000);
+    const clock = setInterval(() => controller.tickClock(), 5000);
     const sys = setInterval(() => void controller.refreshSys().catch(() => undefined), 3000);
     void controller.refreshSys().catch(() => undefined);
     const sched = setInterval(() => {
@@ -47,7 +48,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
       schedBusy = true;
       void controller.refreshSched().catch(() => undefined).finally(() => { schedBusy = false; });
     }, 5000);
-    return () => { clearInterval(procs); clearInterval(sched); clearInterval(sys); };
+    return () => { clearInterval(procs); clearInterval(sched); clearInterval(sys); clearInterval(clock); };
   }, [controller, store, stdout]);
 
   // the spinner turns only while a command runs, so an idle screen draws nothing

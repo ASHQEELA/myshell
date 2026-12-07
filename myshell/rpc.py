@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from . import history, procs, sched, theme
+from . import guide, history, procs, sched, theme
 from .completion import complete_line
 from .errors import ShellError, ShellExit
 from .prompt import git_branch
@@ -180,7 +180,7 @@ class Engine:
         self.done = threading.Event()
         self.exit_code = 0
         self.handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {
-            "hello": self.hello, "complete": self.complete, "history": self.history,
+            "hello": self.hello, "welcome_seen": self.welcome_seen, "complete": self.complete, "history": self.history,
             "files": self.files, "chdir": self.chdir, "procs": self.procs,
             "signal": self.signal, "sched": self.sched, "cancel": self.cancel,
             "shutdown": self.shutdown, "stdin": self.stdin, "eof": self.eof,
@@ -315,7 +315,12 @@ class Engine:
                 "branch": self._branch(), "theme": theme.active().name,
                 "platform": sys.platform, "home": os.path.expanduser("~"),
                 "status": self.state.last_status,
-                "history": self.history({})["items"][-200:]}
+                "history": self.history({})["items"][-200:],
+                "firstRun": guide.first_run() and guide.guide_enabled(self.state)}
+
+    def welcome_seen(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        guide.mark_welcomed(package_version())
+        return {"ok": True}
 
     def history(self, p: Dict[str, Any]) -> Dict[str, Any]:
         try:

@@ -30,6 +30,7 @@ export const HELP: Array<[string, string]> = [
   ['play [snake|2048]', 'two small games'],
   ['calc', 'calculator with history. In the prompt: calc 2 * (3 + 4)'],
   ['timer [25m]', 'focus timer, breaks and stopwatch. Space starts'],
+  ['welcome', 'Pip shows a short tour of what myshell does'],
   ['Esc', 'leave a program. Ctrl+Q quits myshell'],
 ];
 

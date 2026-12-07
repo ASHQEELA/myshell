@@ -71,6 +71,14 @@ guide                            open Pip's lessons
 
 **Pip, the guide.** Thirteen lessons, a cheat sheet and a quiz. Run `guide` in the app or in the plain prompt.
 
+### First start
+
+The first time you open myshell on a computer, Pip welcomes you with a short tour. It has five pages: your shell, this screen, the small programs and the lessons. Press `Enter` for the next page or `Esc` to skip. Type `welcome` any time to see it again. In the plain prompt, Pip prints the same welcome once.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/welcome.png" alt="Pip welcomes you to myshell" width="900">
+
+The header shows the time of day, so you can keep an eye on it while you work.
+
 ### Themes
 
 Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch with `theme NAME`. Every text color passes a 4.5:1 contrast check.
@@ -183,7 +191,7 @@ These names replace other commands with the same name inside the screen, such as
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.9.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.10.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

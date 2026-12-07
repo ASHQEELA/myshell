@@ -63,9 +63,11 @@ export interface State {
   app: AppKind | null;
   appTick: number;
   exited: number | null;
+  /** The time of day for the header, as HH:MM. */
+  clock: string;
 }
 
-export const WELCOME = 'Welcome to myshell. Type a command, or press F1 for the keys.';
+export const WELCOME = 'Welcome to myshell. Press F1 for the keys, or type welcome.';
 
 export function initialState(): State {
   return {
@@ -81,7 +83,7 @@ export function initialState(): State {
     palette: { open: false, mode: 'all', query: '', items: [], index: 0 },
     env: { section: 'aliases', aliases: [], vars: [], funcs: [], index: 0 },
     popup: null, find: { open: false, query: '', index: 0, total: 0 }, sys: { cpu: [], mem: null }, mouse: true, app: null, appTick: 0,
-    exited: null,
+    exited: null, clock: '',
   };
 }
 

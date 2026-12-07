@@ -227,10 +227,19 @@ def test_ctrl_c_stops_a_running_loop(pty_shell):
     s.expect("alive")
 
 
-def test_pip_greets_on_start(pty_shell):
+def test_pip_welcomes_on_the_first_start(pty_shell):
+    s = pty_shell({"TERM": "dumb"})
+    out = s.expect(f"~ {CH} ")
+    assert "Welcome to myshell" in out and "I am Pip" in out and "guide tip" in out
+
+
+def test_pip_greets_briefly_after_that(pty_shell, dirs):
+    home, _ = dirs
+    (home / ".myshell").mkdir()
+    (home / ".myshell" / "welcome.json").write_text("{}")
     s = pty_shell({"TERM": "dumb"})
     out = s.expect("Tip:")
-    assert "I am Pip" in out
+    assert "I am Pip" in out and "Welcome to myshell" not in out
     s.expect(f"~ {CH} ")
 
 

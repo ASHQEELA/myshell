@@ -239,9 +239,10 @@ export function header(s: State, p: Palette, width: number, tabs?: TabInfo): Row
   }
   if (s.branch) left.push({ t: '  ⎇ ' + s.branch, c: p.success, bg: a });
   const right = sysText(s) + `v${s.version} · ${s.theme} `;
+  const time = s.clock ? s.clock + '  ' : '';
   const used = left.reduce((n, g) => n + cells(g.t), 0);
-  const gap = Math.max(1, width - used - cells(right));
-  return [...left, { t: ' '.repeat(gap), bg: a }, { t: right, c: p.muted, bg: a }];
+  const gap = Math.max(1, width - used - cells(right) - cells(time));
+  return [...left, { t: ' '.repeat(gap), bg: a }, ...(time ? [{ t: time, c: p.text, bg: a, b: true }] : []), { t: right, c: p.muted, bg: a }];
 }
 
 const TONE = (p: Palette) => ({ muted: p.muted, ok: p.success, warn: p.warn, bad: p.error });

@@ -15,6 +15,7 @@ import { JsonApp } from './apps/json.js';
 import { PlayApp } from './apps/play.js';
 import { CalcApp } from './apps/calc.js';
 import { TimerApp } from './apps/timer.js';
+import { WelcomeApp } from './apps/welcome.js';
 
 const LOG_LIMIT = 400;
 export const PANELS: PanelName[] = ['cmd', 'files', 'procs', 'cron'];
@@ -23,6 +24,8 @@ export interface Deps {
   engine: EngineLike;
   /** Run a line with the real terminal, then return. The screen is hidden meanwhile. */
   runInTerminal: (line: string, cwd: string) => Promise<number>;
+  /** The current time. Tests set it. */
+  now?: () => Date;
   /** The terminal width, read when a panel is focused. */
   columns: () => number;
   rows?: () => number;
@@ -65,7 +68,20 @@ export class Controller {
       version: hello.version, platform: hello.platform, home: hello.home, cwd: hello.cwd,
       branch: hello.branch, theme: hello.theme, status: hello.status, history: hello.history,
     });
+    this.tickClock();
+    if (hello.firstRun) {
+      // the first time on this computer, Pip welcomes the person with a short tour
+      this.openApp('welcome');
+      void this.deps.engine.call('welcome_seen', {}).catch(() => undefined);
+    }
     await Promise.all([this.refreshFiles(), this.refreshProcs(), this.refreshSched()]);
+  }
+
+  /** Keep the header clock current. The screen calls this every few seconds. */
+  tickClock(): void {
+    const d = this.deps.now?.() ?? new Date();
+    const clock = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (clock !== this.s.clock) this.store.set({ clock });
   }
 
   // ---- the log
@@ -583,6 +599,7 @@ export class Controller {
     else if (kind === 'play') this.app = new PlayApp(host, args[0] ?? '');
     else if (kind === 'calc') this.app = new CalcApp(host);
     else if (kind === 'timer') this.app = new TimerApp(host, args.join(' '));
+    else if (kind === 'welcome') this.app = new WelcomeApp(host);
     else this.app = new MailApp(host);
     this.store.set({ app: kind, popup: null, find: { open: false, query: '', index: 0, total: 0 }, help: false });
     this.say('', 'muted');
@@ -876,13 +893,13 @@ export function commonPrefix(items: string[]): string {
   return prefix;
 }
 
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome' };
 
 /** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc` and `timer` open a program. A pipe or a list means a normal command. */
 export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
-  const m = /^(draw|code|mail|http|notes|json|play|calc|timer)(?:\s+(.*))?$/.exec(line.trim());
+  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome)(?:\s+(.*))?$/.exec(line.trim());
   if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
   const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc') && args.length) return null; // mail send and friends run as commands
+  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome') && args.length) return null; // mail send and friends run as commands
   return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

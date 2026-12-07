@@ -13,6 +13,8 @@ import { CalcApp, CalcError, evaluate, formatNumber } from '../src/apps/calc.js'
 import { JsonApp, childPath, findMatches, flatten, describe as jdescribe } from '../src/apps/json.js';
 import { Game2048, PlayApp, SnakeGame, loadScores } from '../src/apps/play.js';
 import { TimerApp, bigDigits, clock, parseDuration } from '../src/apps/timer.js';
+import { PAGES, WelcomeApp, pipRows } from '../src/apps/welcome.js';
+import { header } from '../src/components/panes.js';
 import { TextBuf } from '../src/apps/textbuf.js';
 import { decodePng, crc32 } from '../src/apps/png.js';
 import { highlightLine, langOf } from '../src/apps/highlight.js';
@@ -768,5 +770,70 @@ describe('timer program', () => {
     for (const w of [30, 60, 120]) expect(app.rows(P, w, 14).length).toBe(14);
     expect(parseAppLine('timer 10m')).toEqual({ kind: 'timer', args: ['10m'] });
     expect(app.key(key('', { escape: true }))).toBe(true);
+  });
+});
+
+
+function screen(firstRun: boolean, now = new Date(2026, 11, 7, 9, 5)) {
+  const calls: string[] = [];
+  const engine = host(tmp()).engine;
+  const store = new Store();
+  const answer = (m: string) => (m === 'hello' ? { protocol: 1, version: '1', cwd: '/w', branch: '', theme: 'default', platform: 'linux', home: '/h', status: 0, history: [], firstRun }
+    : m === 'files' ? { cwd: '/', entries: [] } : m === 'procs' ? { procs: [], hasCpu: false, jobs: [] } : m === 'sched' ? { cron: [], at: [], log: [], notices: [] } : {});
+  const c = new Controller(store, { engine: { ...engine, call: async (m: string) => { calls.push(m); return answer(m) as never; } } as EngineLike, columns: () => 100, rows: () => 30, quit: () => undefined, runInTerminal: async () => 0, now: () => now });
+  return { c, store, calls };
+}
+
+describe('welcome tour and clock', () => {
+  it('walks through the pages and finishes with the last Enter', () => {
+    const said: string[] = [];
+    const app = new WelcomeApp({ ...host(tmp()), say: (t: string) => { said.push(t); } } as AppHost);
+    expect(txt(app.rows(P, 100, 24))).toContain('Welcome to myshell');
+    for (let i = 1; i < PAGES.length; i++) expect(app.key(key('', { return: true }))).toBe(false);
+    expect(app.page).toBe(PAGES.length - 1);
+    expect(txt(app.rows(P, 100, 24))).toContain('guide quiz');
+    app.key(key('', { leftArrow: true }));
+    expect(app.page).toBe(PAGES.length - 2);
+    app.key(key('2'));
+    expect(app.page).toBe(1);
+    expect(app.key(key('', { escape: true }))).toBe(true);
+    app.page = PAGES.length - 1;
+    expect(app.key(key('', { return: true }))).toBe(true);
+    expect(said.join(' ')).toContain('guide');
+  });
+  it('fits narrow and short windows and every page lists its keys', () => {
+    const app = new WelcomeApp(host(tmp()) as AppHost);
+    for (let i = 0; i < PAGES.length; i++) {
+      app.page = i;
+      for (const [w, h] of [[40, 12], [64, 20], [120, 30]]) expect(app.rows(P, w!, h!).length).toBe(h);
+    }
+    expect(PAGES.map((pg) => pg.items.length).every((n) => n > 0)).toBe(true);
+    expect(pipRows(P, 'happy').length).toBe(6);
+    expect(txt(pipRows(P, 'wow'))).toContain('* *');
+  });
+  it('opens by itself on the first start, once', async () => {
+    const first = screen(true);
+    await first.c.init();
+    expect(first.store.get().app).toBe('welcome');
+    expect(first.calls).toContain('welcome_seen');
+    const later = screen(false);
+    await later.c.init();
+    expect(later.store.get().app).toBeNull();
+    expect(later.calls).not.toContain('welcome_seen');
+    await later.c.submit('welcome');
+    expect(later.store.get().app).toBe('welcome');
+    expect(parseAppLine('welcome')).toEqual({ kind: 'welcome', args: [] });
+  });
+  it('shows the time in the header and moves it on', async () => {
+    const t = { now: new Date(2026, 11, 7, 9, 5) };
+    const { c, store } = screen(false, t.now);
+    const row = () => header(store.get(), P, 100).map((g) => g.t).join('');
+    expect(row()).not.toMatch(/\d\d:\d\d/);
+    await c.init();
+    expect(row()).toContain('09:05');
+    expect(row().length).toBe(100);
+    t.now.setMinutes(6);
+    c.tickClock();
+    expect(row()).toContain('09:06');
   });
 });

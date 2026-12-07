@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.10.0
+
+Welcome
+- Pip welcomes you the first time you start myshell. The screen opens a five page tour. The plain prompt prints the welcome once.
+- New `welcome` command shows the tour again.
+- The header shows the time of day.
+
 ## 0.9.0
 
 Programs

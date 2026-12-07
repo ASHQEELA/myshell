@@ -85,3 +85,20 @@ def test_calc_command():
 def test_screen_only_programs_point_to_the_screen(sh):
     for name in ("json", "play", "timer"):
         assert "full-screen" in sh(name).err
+
+
+def test_welcome_command_and_first_run_greeting(tmp_path, monkeypatch):
+    from myshell import guide
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    assert guide.first_run() is True
+    out, err = io.StringIO(), io.StringIO()
+    guide.greeting(None, out)                      # the first greeting is the welcome
+    assert "Welcome to myshell" in out.getvalue() and "I am Pip" in out.getvalue()
+    assert guide.first_run() is False
+    out = io.StringIO()
+    guide.greeting(None, out)                      # later ones are short
+    assert "Welcome to myshell" not in out.getvalue() and "I am Pip" in out.getvalue()
+    out = io.StringIO()
+    assert apps.builtin_welcome(None, [], out, err) == 0
+    assert "guide tip" in out.getvalue()

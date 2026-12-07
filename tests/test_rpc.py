@@ -172,3 +172,12 @@ def test_http_and_notes_methods(client):
     assert len(msg["result"]["items"]) == 1
     msg, _ = client.ask("http_delete", name="a")
     assert msg["result"]["items"] == []
+
+
+def test_first_run_flag_clears_once_the_welcome_is_seen(client):
+    msg, _ = client.ask("hello")
+    assert msg["result"]["firstRun"] is True
+    msg, _ = client.ask("welcome_seen")
+    assert msg["result"] == {"ok": True}
+    msg, _ = client.ask("hello")
+    assert msg["result"]["firstRun"] is False

@@ -1,4 +1,4 @@
-"""Commands for the small programs: draw, code, mail, http, notes, json, play, calc and timer.
+"""Commands for the small programs: draw, code, mail, http, notes, json, play, calc and timer, and welcome.
 
 The programs run full screen inside the myshell screen, which handles these names itself.
 In the plain prompt, `draw` and `code` point to the screen, and `mail` works as a command."""
@@ -27,6 +27,13 @@ builtin_code = _screen_only("code", "In the plain prompt, use edit FILE to chang
 
 builtin_json = _screen_only("json", "In the plain prompt, use cat FILE to print a file.")
 builtin_play = _screen_only("play", "Games: snake and 2048.")
+def builtin_welcome(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    """Pip's welcome. The screen shows a tour with pages. The plain prompt prints the same words."""
+    from . import guide
+    guide.welcome(stdout)
+    return 0
+
+
 builtin_timer = _screen_only("timer", "In the plain prompt, use sleep SECONDS to wait.")
 
 
@@ -297,4 +304,4 @@ def builtin_calc(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
 
 
 BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code, "http": builtin_http, "notes": builtin_notes,
-            "json": builtin_json, "play": builtin_play, "calc": builtin_calc, "timer": builtin_timer}
+            "json": builtin_json, "play": builtin_play, "calc": builtin_calc, "timer": builtin_timer, "welcome": builtin_welcome}

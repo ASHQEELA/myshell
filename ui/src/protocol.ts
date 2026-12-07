@@ -10,6 +10,7 @@ export interface Hello {
   home: string;
   status: number;
   history: string[];
+  firstRun?: boolean;
 }
 
 export interface RunResult {
@@ -114,6 +115,7 @@ export interface Methods {
   git_stage: [{ path: string; on: boolean }, { ok: boolean; error: string }];
   commands: [Record<string, never>, { names: string[] }];
   hello: [Record<string, never>, Hello];
+  welcome_seen: [Record<string, never>, { ok: boolean }];
   history: [Record<string, never>, { items: string[] }];
   complete: [{ line: string; cursor: number }, CompleteResult];
   files: [{ path?: string; hidden?: boolean }, FilesResult];
