@@ -1,0 +1,34 @@
+MyShell v0.10.0 | Runtime demonstration index
+Source: supplied myshell-0.10.0.zip, run directly in Linux with Python 3.13 and Node 22.
+Actual virtual-terminal recordings, silent, numbered title overlays; no application source changes.
+The UI identifies itself as vdev because package installation metadata is absent.
+Scope: individual feature demonstrations, not an exhaustive QA certification. Mail setup only; no live account, inbox or sending. HTTP GET to local demo API; no live public API. Linux only. Git shows local diff and staging; no remote push. Guide menu only; no full lesson/quiz. Error handling shows failed commands and recovery.
+
+00:00  01 Welcome tour (3.7s)
+00:03  02 Terminal commands (5.7s)
+00:09  03 Pipes and redirection (5.2s)
+00:14  04 Variables and arithmetic (3.7s)
+00:18  05 Control flow (5.2s)
+00:23  06 Shell scripts (3.2s)
+00:26  07 History and completion (3.7s)
+00:30  08 File explorer (2.7s)
+00:33  09 Process monitor (2.2s)
+00:35  10 Job management (2.7s)
+00:38  11 Task scheduler (4.2s)
+00:42  12 Git integration (2.7s)
+00:44  13 Tabs search variables (5.2s)
+00:50  14 Pip tutor (2.7s)
+00:52  15 Color themes (5.3s)
+00:58  16 Text editor (5.2s)
+01:03  17 Plugins (5.3s)
+01:08  18 Drawing studio (4.7s)
+01:13  19 Code editor (3.7s)
+01:17  20 Email client setup (3.2s)
+01:20  21 HTTP client (5.2s)
+01:25  22 Notes and tasks (3.7s)
+01:29  23 JSON viewer (3.4s)
+01:32  24 Snake game (3.7s)
+01:36  25 2048 game (3.2s)
+01:39  26 Calculator (3.2s)
+01:42  27 Timer (4.6s)
+01:47  28 Error handling (4.2s)
