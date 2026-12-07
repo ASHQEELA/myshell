@@ -9,6 +9,8 @@ import type { App, AppHost, AppKind } from './apps/base.js';
 import { DrawApp } from './apps/draw.js';
 import { CodeApp } from './apps/code.js';
 import { MailApp } from './apps/mail.js';
+import { HttpApp } from './apps/http.js';
+import { NotesApp } from './apps/notes.js';
 
 const LOG_LIMIT = 400;
 export const PANELS: PanelName[] = ['cmd', 'files', 'procs', 'cron'];
@@ -550,7 +552,7 @@ export class Controller {
 
   // ---- mouse
   /** A press or a wheel turn. x and y count from 1. */
-  // ---- the small programs: draw, code and mail
+  // ---- the small programs: draw, code, mail, http and notes
 
   private appHost(): AppHost {
     return {
@@ -571,6 +573,8 @@ export class Controller {
       const file = args.find((a) => !/^\d+x\d+$/i.test(a)) ?? '';
       this.app = new DrawApp(host, file, size ? { w: Math.max(2, Number(size[1])), h: Math.max(2, Number(size[2])) } : undefined, cols - 2, rows - 4);
     } else if (kind === 'code') this.app = new CodeApp(host, args[0] ?? '');
+    else if (kind === 'http') this.app = new HttpApp(host, args.join(' '));
+    else if (kind === 'notes') this.app = new NotesApp(host);
     else this.app = new MailApp(host);
     this.store.set({ app: kind, popup: null, find: { open: false, query: '', index: 0, total: 0 }, help: false });
     this.say('', 'muted');
@@ -864,13 +868,13 @@ export function commonPrefix(items: string[]): string {
   return prefix;
 }
 
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes' };
 
-/** `draw art.png 40x20`, `code main.py` and `mail` open a program. A pipe or a list means a normal command. */
+/** `draw art.png 40x20`, `code main.py`, `mail`, `http` and `notes` open a program. A pipe or a list means a normal command. */
 export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
-  const m = /^(draw|code|mail)(?:\s+(.*))?$/.exec(line.trim());
+  const m = /^(draw|code|mail|http|notes)(?:\s+(.*))?$/.exec(line.trim());
   if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
   const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if (m[1] === 'mail' && args.length) return null; // mail send and friends run as commands
+  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http') && args.length) return null; // mail send and friends run as commands
   return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

@@ -18,9 +18,9 @@ class Client:
                                   cwd=str(cwd), env=env)
         self.n = 0
 
-    def ask(self, method, **params):
+    def ask(self, _method, **params):
         self.n += 1
-        self.p.stdin.write(json.dumps({"id": self.n, "method": method, "params": params}) + "\n")
+        self.p.stdin.write(json.dumps({"id": self.n, "method": _method, "params": params}) + "\n")
         self.p.stdin.flush()
         out = ""
         while True:
@@ -151,3 +151,24 @@ def test_mail_methods_answer_with_plain_messages(client):
     assert msg["error"].startswith("Mail is not set up")
     msg, _ = client.ask("mail_setup", values={"address": "oops"}, password="x")
     assert "full address" in msg["error"]
+
+
+def test_http_and_notes_methods(client):
+    msg, _ = client.ask("notes_add", kind="task", title="buy milk")
+    assert msg["result"]["item"]["id"] == 1
+    msg, _ = client.ask("notes_update", id=1, fields={"done": True})
+    assert msg["result"]["item"]["done"] is True
+    msg, _ = client.ask("notes_list")
+    assert [i["title"] for i in msg["result"]["items"]] == ["buy milk"]
+    msg, _ = client.ask("notes_update", id=9, fields={})
+    assert "no item number 9" in msg["error"]
+    msg, _ = client.ask("notes_delete", id=1)
+    assert msg["result"]["items"] == []
+    msg, _ = client.ask("http_send", method="GET", url="ftp://x.test")
+    assert "Only http and https" in msg["error"] and "Traceback" not in msg["error"]
+    msg, _ = client.ask("http_save", name="a", request={"url": "x.test"})
+    assert msg["result"]["items"][0]["name"] == "a"
+    msg, _ = client.ask("http_saved")
+    assert len(msg["result"]["items"]) == 1
+    msg, _ = client.ask("http_delete", name="a")
+    assert msg["result"]["items"] == []

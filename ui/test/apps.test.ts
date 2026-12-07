@@ -7,6 +7,8 @@ import { Canvas } from './helpers.js';
 import { DrawApp, fromPng, toAnsi, toPng, toSvg, toText } from '../src/apps/draw.js';
 import { CodeApp, runnerFor } from '../src/apps/code.js';
 import { MailApp, addressOf, replyBody } from '../src/apps/mail.js';
+import { HttpApp, formatSize, wrapPieces, METHODS } from '../src/apps/http.js';
+import { NotesApp, visibleItems } from '../src/apps/notes.js';
 import { TextBuf } from '../src/apps/textbuf.js';
 import { decodePng, crc32 } from '../src/apps/png.js';
 import { highlightLine, langOf } from '../src/apps/highlight.js';
@@ -363,5 +365,184 @@ describe('opening programs from the command line', () => {
     expect(store.get().app).toBe('draw');
     await c.mouse(10, 8, 0, false);
     expect((c.app as DrawApp).dirty).toBe(true);
+  });
+});
+
+
+const txt = (rows: Array<Array<{ t: string }>>) => rows.map((r) => r.map((g) => g.t).join('')).join('\n');
+const REPLY = { status: 200, reason: 'OK', url: 'https://a.test/x', redirected: false, headers: [['Content-Type', 'application/json']], body: '{\n  "name": "ada",\n  "n": 3\n}', json: true, binary: false, size: 28, ms: 12, truncated: false, type: 'application/json', method: 'GET' };
+
+describe('http program', () => {
+  it('formats sizes and wraps coloured pieces', () => {
+    expect([formatSize(12), formatSize(2048), formatSize(3 * 1024 * 1024)]).toEqual(['12 B', '2.0 KB', '3.0 MB']);
+    const rows = wrapPieces([{ t: 'abcdef', k: 'str' }, { t: 'gh', k: 'num' }], 3);
+    expect(rows.map((r) => r.map((x) => x.t).join(''))).toEqual(['abc', 'def', 'gh']);
+  });
+  it('sends the request that is on the screen', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const h = host(tmp(), calls, { http_saved: { items: [] }, http_send: REPLY });
+    const app = new HttpApp(h as AppHost);
+    for (const ch of 'a.test/x') app.key(key(ch));
+    app.key(key('', { tab: true }));            // headers
+    for (const ch of 'X-A: 1') app.key(key(ch));
+    app.key(key('', { tab: true }));            // body
+    for (const ch of '{"k":1}') app.key(key(ch));
+    app.key(key('r', { ctrl: true }));
+    await flush();
+    expect(calls.find((c) => c[0] === 'http_send')![1]).toEqual({ method: 'GET', url: 'a.test/x', headers: 'X-A: 1', body: '{"k":1}' });
+    expect(app.reply?.status).toBe(200);
+    const shown = txt(app.rows(P, 80, 30));
+    expect(shown).toContain('200 OK');
+    expect(shown).toContain('"name"');
+    expect(app.rows(P, 80, 30).length).toBe(30);
+  });
+  it('changes the method with the keys and Enter in the address sends', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const app = new HttpApp(host(tmp(), calls, { http_saved: { items: [] }, http_send: REPLY }) as AppHost);
+    app.key(key('', { tab: true, shift: true }));   // to the method
+    expect(app.focus).toBe('method');
+    app.key(key('', { rightArrow: true }));
+    app.key(key('d'));
+    expect(app.method).toBe('DELETE');
+    app.key(key('', { tab: true }));
+    for (const ch of 'x.test') app.key(key(ch));
+    app.key(key('', { return: true }));
+    await flush();
+    expect((calls.find((c) => c[0] === 'http_send')![1] as { method: string }).method).toBe('DELETE');
+    expect(METHODS).toContain('PATCH');
+  });
+  it('shows a failure in the status row and keeps the request', async () => {
+    const app = new HttpApp(host(tmp(), [], { http_saved: { items: [] }, http_send: new Error('The connection was refused.') }) as AppHost);
+    for (const ch of 'localhost:1') app.key(key(ch));
+    app.key(key('', { return: true }));
+    await flush();
+    const rows = app.rows(P, 80, 20);
+    expect(txt([rows[rows.length - 1]!])).toContain('refused');
+    expect(app.url.text()).toBe('localhost:1');
+  });
+  it('switches to the headers and scrolls a long reply', async () => {
+    const long = Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n');
+    const app = new HttpApp(host(tmp(), [], { http_saved: { items: [] }, http_send: { ...REPLY, json: false, type: 'text/plain', body: long } }) as AppHost);
+    for (const ch of 'a.test') app.key(key(ch));
+    app.key(key('', { return: true }));
+    await flush();
+    app.rows(P, 80, 24);
+    app.mouse(5, 15, 65, false);
+    expect(app.scroll).toBe(3);
+    app.key(key('', { pageDown: true }));
+    app.key(key('h', { ctrl: true }));
+    expect(txt(app.rows(P, 80, 24))).toContain('Content-Type');
+    expect(app.scroll).toBe(0);
+  });
+  it('saves and loads a request', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const saved = [{ name: 'login', method: 'POST', url: 'a.test/login', headers: 'X: 1', body: '{}' }];
+    const app = new HttpApp(host(tmp(), calls, { http_saved: { items: saved }, http_save: { items: saved } }) as AppHost);
+    await flush();
+    for (const ch of 'a.test/login') app.key(key(ch));
+    app.key(key('s', { ctrl: true }));
+    for (const ch of 'login') app.key(key(ch));
+    app.key(key('', { return: true }));
+    await flush();
+    expect(calls.find((c) => c[0] === 'http_save')![1]).toMatchObject({ name: 'login', request: { url: 'a.test/login' } });
+    app.url.set('');
+    app.key(key('o', { ctrl: true }));
+    await flush();
+    expect(txt(app.rows(P, 80, 12))).toContain('login');
+    app.key(key('', { return: true }));
+    expect([app.method, app.url.text(), app.headers.text(), app.mode]).toEqual(['POST', 'a.test/login', 'X: 1', 'edit']);
+  });
+  it('leaves with Esc and is opened by its name', () => {
+    expect(new HttpApp(host(tmp(), [], { http_saved: { items: [] } }) as AppHost).key(key('', { escape: true }))).toBe(true);
+    expect(parseAppLine('http')).toEqual({ kind: 'http', args: [] });
+    expect(parseAppLine('http GET example.com')).toBeNull();
+  });
+});
+
+const NOTE_ITEMS = [
+  { id: 1, kind: 'task', title: 'Buy milk', body: '', done: false, created: '2026-12-01 10:00', updated: '2026-12-01 10:00' },
+  { id: 2, kind: 'task', title: 'Pay rent', body: 'before the 5th', done: true, created: '2026-12-01 10:00', updated: '2026-12-02 10:00' },
+  { id: 3, kind: 'note', title: 'Thesis ideas', body: 'graph encoder ablation', done: false, created: '2026-12-01 10:00', updated: '2026-12-01 10:00' },
+];
+
+describe('notes program', () => {
+  it('filters, searches and puts finished tasks last', () => {
+    const items = NOTE_ITEMS as never;
+    expect(visibleItems(items, 'all', '').map((i) => i.id)).toEqual([1, 3, 2]);
+    expect(visibleItems(items, 'open', '').map((i) => i.id)).toEqual([1]);
+    expect(visibleItems(items, 'done', '').map((i) => i.id)).toEqual([2]);
+    expect(visibleItems(items, 'notes', '').map((i) => i.id)).toEqual([3]);
+    expect(visibleItems(items, 'all', 'ABLATION').map((i) => i.id)).toEqual([3]);
+  });
+  it('lists, ticks and deletes after two presses', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const h = host(tmp(), calls, {
+      notes_list: { items: NOTE_ITEMS },
+      notes_update: (p: { id: number; fields: { done: boolean } }) => ({ item: { ...NOTE_ITEMS[p.id - 1], ...p.fields } }),
+      notes_delete: (p: { id: number }) => ({ items: NOTE_ITEMS.filter((i) => i.id !== p.id) }),
+    });
+    const app = new NotesApp(h as AppHost);
+    await flush();
+    const shown = txt(app.rows(P, 100, 20));
+    expect(shown).toContain('Buy milk');
+    expect(shown).toContain('Open 1');
+    app.key(key(' '));
+    await flush();
+    expect(calls.find((c) => c[0] === 'notes_update')![1]).toEqual({ id: 1, fields: { done: true } });
+    app.key(key('d'));
+    expect(calls.some((c) => c[0] === 'notes_delete')).toBe(false);
+    app.key(key('d'));
+    await flush();
+    expect(calls.find((c) => c[0] === 'notes_delete')![1]).toEqual({ id: 3 }); // the ticked task moved to the end, so the next item is under the cursor
+    expect(app.items.length).toBe(2);
+  });
+  it('adds a task from the prompt and a note from the editor', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const h = host(tmp(), calls, {
+      notes_list: { items: [] },
+      notes_add: (p: { kind: string; title: string; body?: string }) => ({ item: { id: calls.length, kind: p.kind, title: p.title, body: p.body ?? '', done: false, created: 'now', updated: 'now' } }),
+    });
+    const app = new NotesApp(h as AppHost);
+    await flush();
+    expect(txt(app.rows(P, 80, 12))).toContain('Press a to add a task');
+    app.key(key('a'));
+    for (const ch of 'call Bo') app.key(key(ch));
+    app.key(key('', { return: true }));
+    await flush();
+    expect(app.items.map((i) => i.title)).toEqual(['call Bo']);
+    app.key(key('n'));
+    for (const ch of 'Plan') app.key(key(ch));
+    app.key(key('', { return: true }));
+    for (const ch of 'step one') app.key(key(ch));
+    app.key(key('s', { ctrl: true }));
+    await flush();
+    const add = calls.filter((c) => c[0] === 'notes_add').map((c) => c[1]);
+    expect(add[1]).toEqual({ kind: 'note', title: 'Plan', body: 'step one' });
+    expect(app.mode).toBe('list');
+    expect(app.current?.title).toBe('Plan');
+  });
+  it('searches while typing and clears with Esc', async () => {
+    const app = new NotesApp(host(tmp(), [], { notes_list: { items: NOTE_ITEMS } }) as AppHost);
+    await flush();
+    app.key(key('/'));
+    for (const ch of 'rent') app.key(key(ch));
+    expect(app.visible.map((i) => i.id)).toEqual([2]);
+    app.key(key('', { return: true }));
+    expect(app.key(key('', { escape: true }))).toBe(false);
+    expect(app.visible.length).toBe(3);
+    expect(app.key(key('', { escape: true }))).toBe(true);
+  });
+  it('asks twice before dropping an edit and keeps the screen height', async () => {
+    const app = new NotesApp(host(tmp(), [], { notes_list: { items: NOTE_ITEMS } }) as AppHost);
+    await flush();
+    app.key(key('e'));
+    app.key(key('x'));
+    expect(app.key(key('', { escape: true }))).toBe(false);
+    expect(app.mode).toBe('edit');
+    app.key(key('', { escape: true }));
+    expect(app.mode).toBe('list');
+    for (const w of [40, 60, 120]) expect(app.rows(P, w, 18).length).toBe(18);
+    expect(parseAppLine('notes')).toEqual({ kind: 'notes', args: [] });
+    expect(parseAppLine('notes add milk')).toBeNull();
   });
 });

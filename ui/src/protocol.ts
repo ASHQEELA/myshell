@@ -99,6 +99,14 @@ export interface Methods {
   mail_inbox: [{ limit?: number; folder?: string }, { items: MailItem[]; folder: string }];
   mail_read: [{ uid: string; folder?: string }, MailMessage];
   mail_send: [{ to: string; subject: string; body: string; cc?: string; attachments?: string[]; reply_to_id?: string }, { ok: boolean; to: string[] }];
+  http_send: [HttpRequestData & { timeout?: number }, HttpReply];
+  http_saved: [Record<string, never>, { items: HttpSaved[] }];
+  http_save: [{ name: string; request: HttpRequestData }, { items: HttpSaved[] }];
+  http_delete: [{ name: string }, { items: HttpSaved[] }];
+  notes_list: [Record<string, never>, { items: NoteItem[] }];
+  notes_add: [{ kind: 'task' | 'note'; title: string; body?: string }, { item: NoteItem }];
+  notes_update: [{ id: number; fields: Partial<Pick<NoteItem, 'title' | 'body' | 'done' | 'kind'>> }, { item: NoteItem }];
+  notes_delete: [{ id: number }, { items: NoteItem[] }];
   env_list: [Record<string, never>, { aliases: Array<{ name: string; value: string }>; vars: Array<{ name: string; value: string; exported: boolean }>; functions: string[] }];
   sysinfo: [Record<string, never>, { cpu: number | null; memPercent: number | null; memUsedKb: number | null; memTotalKb: number | null }];
   git_status: [Record<string, never>, GitStatus];
@@ -137,3 +145,11 @@ export function parseLine(line: string): Incoming | null {
 export function encode(id: number, method: string, params: unknown): string {
   return JSON.stringify({ id, method, params }) + '\n';
 }
+
+export interface HttpRequestData { method: string; url: string; headers: string; body: string }
+export interface HttpSaved extends HttpRequestData { name: string }
+export interface HttpReply {
+  status: number; reason: string; url: string; redirected: boolean; headers: Array<[string, string]>;
+  body: string; json: boolean; binary: boolean; size: number; ms: number; truncated: boolean; type: string; method: string;
+}
+export interface NoteItem { id: number; kind: 'task' | 'note'; title: string; body: string; done: boolean; created: string; updated: string }

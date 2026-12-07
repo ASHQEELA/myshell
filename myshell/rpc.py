@@ -157,12 +157,16 @@ def run_streamed(state: ShellState, line: str, emit: Callable[[str], None], stdi
 
 
 SLOW_METHODS = ("procs", "sched", "files", "sysinfo", "env_list", "git_status", "git_diff", "git_stage",
-                "mail_config", "mail_setup", "mail_inbox", "mail_read", "mail_send")
+                "mail_config", "mail_setup", "mail_inbox", "mail_read", "mail_send",
+                "http_send", "http_saved", "http_save", "http_delete",
+                "notes_list", "notes_add", "notes_update", "notes_delete")
 
 
 def _error_text(e: Exception) -> str:
+    from .httpc import HttpError
     from .mailer import MailError
-    return str(e) if isinstance(e, MailError) else f"{type(e).__name__}: {e}"
+    from .notesdb import NotesError
+    return str(e) if isinstance(e, (MailError, HttpError, NotesError)) else f"{type(e).__name__}: {e}"
 
 
 class Engine:
@@ -184,6 +188,8 @@ class Engine:
             "commands": self.commands, "sysinfo": self.sysinfo, "env_list": self.env_list,
             "mail_config": self.mail_config, "mail_setup": self.mail_setup, "mail_inbox": self.mail_inbox,
             "mail_read": self.mail_read, "mail_send": self.mail_send,
+            "http_send": self.http_send, "http_saved": self.http_saved, "http_save": self.http_save, "http_delete": self.http_delete,
+            "notes_list": self.notes_list, "notes_add": self.notes_add, "notes_update": self.notes_update, "notes_delete": self.notes_delete,
         }
         from .sysstats import Sampler
         self.sampler = Sampler()
@@ -461,6 +467,40 @@ class Engine:
         from . import mailer
         return mailer.send(str(p.get("to", "")), str(p.get("subject", "")), str(p.get("body", "")), str(p.get("cc", "")),
                            [str(a) for a in p.get("attachments") or []], str(p.get("reply_to_id", "")))
+
+    # --- http requests (httpc.py) and notes (notesdb.py)
+    def http_send(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import httpc
+        return httpc.request(str(p.get("method", "GET")), str(p.get("url", "")), str(p.get("headers", "")),
+                             str(p.get("body", "")), float(p.get("timeout", 20)))
+
+    def http_saved(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import httpc
+        return {"items": httpc.load_saved()}
+
+    def http_save(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import httpc
+        return {"items": httpc.save_request(str(p.get("name", "")), p.get("request") or {})}
+
+    def http_delete(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import httpc
+        return {"items": httpc.delete_request(str(p.get("name", "")))}
+
+    def notes_list(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import notesdb
+        return {"items": notesdb.load()}
+
+    def notes_add(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import notesdb
+        return {"item": notesdb.add(str(p.get("kind", "task")), str(p.get("title", "")), str(p.get("body", "")))}
+
+    def notes_update(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import notesdb
+        return {"item": notesdb.update(int(p.get("id", 0)), p.get("fields") or {})}
+
+    def notes_delete(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        from . import notesdb
+        return {"items": notesdb.delete(int(p.get("id", 0)))}
 
     def env_list(self, p: Dict[str, Any]) -> Dict[str, Any]:
         """Aliases, variables and functions for the Env panel."""

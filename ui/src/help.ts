@@ -24,6 +24,8 @@ export const HELP: Array<[string, string]> = [
   ['draw [file] [40x20]', 'block art with the mouse. Save as png, svg, txt or ans'],
   ['code FILE', 'editor with colors. Ctrl+R runs the file and shows the output'],
   ['mail', 'send and read mail. Press s to add your account'],
+  ['http', 'send requests. Ctrl+R sends, Ctrl+S saves, Ctrl+O opens saved ones'],
+  ['notes', 'tasks and notes. a adds a task, n a note, Space ticks'],
   ['Esc', 'leave a program. Ctrl+Q quits myshell'],
 ];
 

@@ -1,4 +1,4 @@
-"""Commands for the three small programs: draw, code and mail.
+"""Commands for the small programs: draw, code, mail, http and notes.
 
 The programs run full screen inside the myshell screen, which handles these names itself.
 In the plain prompt, `draw` and `code` point to the screen, and `mail` works as a command."""
@@ -7,7 +7,7 @@ import os
 import sys
 from typing import List, TextIO
 
-from . import mailer
+from . import httpc, mailer, notesdb
 
 SCREEN_HINT = "{name} opens a full-screen program. Start myshell without --classic to use it. {extra}"
 
@@ -21,6 +21,7 @@ def _screen_only(name: str, extra: str):
 
 builtin_draw = _screen_only("draw", "In the plain prompt, use edit to change text files.")
 builtin_code = _screen_only("code", "In the plain prompt, use edit FILE to change a file.")
+
 
 USAGE = """usage:
   mail                              list the newest messages
@@ -111,4 +112,121 @@ def _read_until_dot() -> str:
     return "\n".join(lines)
 
 
-BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code}
+HTTP_USAGE = """usage: http [METHOD] URL [-H "Name: value"]... [-d BODY] [-i] [-t SECONDS]
+  http example.com                     GET with the default https address
+  http POST localhost:8000/api -d '{"a": 1}'
+  -H adds a header. -d sends a body (a JSON body sets Content-Type for you).
+  -i also prints the status line and the headers. -t sets the timeout in seconds.
+Type http alone in the screen to open the request program."""
+
+
+def builtin_http(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(HTTP_USAGE, file=stdout if args else stderr)
+        return 0 if args else 2
+    method, url, headers, body, show, timeout = "", "", [], "", False, 20.0
+    i = 0
+    try:
+        while i < len(args):
+            a = args[i]
+            if a in ("-H", "-d", "-t") and i + 1 < len(args):
+                v = args[i + 1]
+                if a == "-H":
+                    headers.append(v)
+                elif a == "-d":
+                    body = v
+                else:
+                    timeout = float(v)
+                i += 2
+                continue
+            if a == "-i":
+                show = True
+            elif a.upper() in httpc.METHODS and not method and not url:
+                method = a.upper()
+            elif not url:
+                url = a
+            else:
+                print("http: unexpected argument " + a, file=stderr)
+                return 2
+            i += 1
+        r = httpc.request(method or ("POST" if body else "GET"), url, "\n".join(headers), body, timeout)
+    except ValueError:
+        print("http: -t needs a number of seconds", file=stderr)
+        return 2
+    except httpc.HttpError as e:
+        print(f"http: {e}", file=stderr)
+        return 1
+    if show:
+        print(f"HTTP {r['status']} {r['reason']}".rstrip(), file=stdout)
+        for k, v in r["headers"]:
+            print(f"{k}: {v}", file=stdout)
+        print("", file=stdout)
+    print(r["body"], file=stdout)
+    return 0 if r["status"] < 400 else 22
+
+
+NOTES_USAGE = """usage:
+  notes                    list tasks and notes
+  notes add TEXT           add a task
+  notes note TITLE [-m TEXT]   add a note
+  notes done N | undo N    tick or untick a task
+  notes show N             print one item
+  notes rm N               delete an item
+  notes clear              delete all ticked tasks
+Type notes alone in the screen to open the program."""
+
+
+def builtin_notes(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    action = args[0] if args else "list"
+    rest = args[1:]
+    try:
+        if action in ("list", "ls"):
+            items = notesdb.load()
+            if not items:
+                print("Nothing yet. Try: notes add buy milk", file=stdout)
+            for it in items:
+                mark = "[x]" if it["done"] else "[ ]" if it["kind"] == "task" else " - "
+                print(f"{it['id']:>3} {mark} {it['title']}", file=stdout)
+            return 0
+        if action in ("add", "task"):
+            it = notesdb.add("task", " ".join(rest))
+            print(f"Added {it['id']}", file=stdout)
+            return 0
+        if action == "note":
+            body = ""
+            if "-m" in rest:
+                k = rest.index("-m")
+                body = " ".join(rest[k + 1:])
+                rest = rest[:k]
+            it = notesdb.add("note", " ".join(rest), body)
+            print(f"Added {it['id']}", file=stdout)
+            return 0
+        if action in ("done", "undo", "rm", "show"):
+            if not rest or not rest[0].isdigit():
+                print(f"notes {action}: give an item number", file=stderr)
+                return 2
+            n = int(rest[0])
+            if action == "rm":
+                notesdb.delete(n)
+                print(f"Deleted {n}", file=stdout)
+            elif action == "show":
+                it = next((i for i in notesdb.load() if i["id"] == n), None)
+                if it is None:
+                    print(f"notes: There is no item number {n}.", file=stderr)
+                    return 1
+                print(it["title"] + ("\n\n" + it["body"] if it["body"] else ""), file=stdout)
+            else:
+                notesdb.update(n, {"done": action == "done"})
+                print(("Ticked " if action == "done" else "Unticked ") + str(n), file=stdout)
+            return 0
+        if action == "clear":
+            print(f"Deleted {notesdb.clear_done()} ticked tasks", file=stdout)
+            return 0
+        print(NOTES_USAGE, file=stdout if action in ("help", "-h", "--help") else stderr)
+        return 0 if action in ("help", "-h", "--help") else 2
+    except notesdb.NotesError as e:
+        print(f"notes: {e}", file=stderr)
+        return 1
+
+
+BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code, "http": builtin_http, "notes": builtin_notes}

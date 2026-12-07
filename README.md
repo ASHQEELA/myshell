@@ -79,7 +79,7 @@ Six themes: `default`, `ocean`, `forest`, `sunset`, `light` and `mono`. Switch w
 
 ## Programs
 
-Three small programs open inside the screen. Type the name.
+Five small programs open inside the screen. Type the name.
 
 <img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/draw.png" alt="Draw program with a block art canvas" width="900">
 
@@ -105,6 +105,23 @@ Three small programs open inside the screen. Type the name.
 - The password goes to your system keyring. Without a keyring it goes to `~/.myshell/mail.json` with owner-only rights. You can also set `MYSHELL_MAIL_PASSWORD`.
 - Keys: `Enter` read, `c` write, `r` reply, `u` refresh, `Esc` leave.
 - In the plain prompt: `mail inbox`, `mail read 3`, `mail send you@example.com -s "Hi" -m "Text"`.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/http.png" alt="HTTP request program with a JSON reply" width="900">
+
+**http**. Send a request and read the reply. It works like a small Postman.
+- Pick the method, type the address, add headers and a body. `Ctrl+R` or `F5` sends.
+- JSON replies are formatted and colored. `Ctrl+H` shows the reply headers. `Ctrl+Y` copies the body.
+- `Ctrl+S` saves the request with a name. `Ctrl+O` opens the saved ones. They live in `~/.myshell/http.json`.
+- Addresses such as `localhost:8000` use http. All others use https. Redirects are followed.
+- In the plain prompt: `http example.com`, `http POST localhost:8000/api -d '{"a": 1}' -H "X-Key: abc"`, and `-i` to print the headers.
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/notes.png" alt="Notes program with tasks and a note" width="900">
+
+**notes**. Tasks and notes in one list.
+- `a` adds a task. `n` writes a note with a title and text. `Space` ticks a task. `e` edits. `d` twice deletes.
+- `Tab` switches between All, Open, Done and Notes. `/` searches titles and text. `c` clears ticked tasks.
+- Everything lives in `~/.myshell/notes.json`.
+- In the plain prompt: `notes add buy milk`, `notes done 1`, `notes note Ideas -m text`, `notes rm 2`.
 
 ## What you get
 
@@ -138,7 +155,7 @@ Three small programs open inside the screen. Type the name.
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.7.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.8.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

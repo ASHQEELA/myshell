@@ -2,6 +2,15 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.8.0
+
+Programs
+- `http`: request program with methods, headers, body, formatted JSON replies and saved requests. The `http` command works in the plain prompt too.
+- `notes`: tasks and notes with filters and search. The `notes` command works in the plain prompt too.
+
+Fixes
+- The Homebrew job fills in the formula dependencies from PyPI and trusts the tap, so it works on a fresh release.
+
 ## 0.7.0
 
 Programs
