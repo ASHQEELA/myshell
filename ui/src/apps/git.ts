@@ -98,6 +98,10 @@ export class GitApp implements App {
   inDiff = false;
   untrackedDiff = false;
   busy = '';
+  private work = 0;
+  /** True while any git command is still running. Tests wait for it to end. */
+  get working(): boolean { return this.work > 0; }
+  private async track<T>(fn: () => Promise<T>): Promise<T> { this.work += 1; try { return await fn(); } finally { this.work -= 1; } }
   prompt: { label: string; value: string; run: (v: string) => Promise<void> } | null = null;
   confirm: { text: string; run: () => Promise<void> } | null = null;
   private height = 12;
@@ -118,7 +122,9 @@ export class GitApp implements App {
   private git(args: string[], input?: string): Promise<GitResult> { return runGit(this.host.cwd(), args, input); }
   private fail(r: GitResult): void { this.host.say((r.err || r.out).trim().split('\n')[0] || 'git failed', 'bad'); }
 
-  async refresh(): Promise<void> {
+  refresh(): Promise<void> { return this.track(() => this.doRefresh()); }
+
+  private async doRefresh(): Promise<void> {
     const check = await this.git(['rev-parse', '--is-inside-work-tree']);
     if (check.code !== 0) { this.isRepo = false; this.error = /not installed/.test(check.err) ? check.err : 'This folder is not a git repository.'; this.host.changed(); return; }
     this.isRepo = true; this.error = '';
@@ -136,7 +142,9 @@ export class GitApp implements App {
   }
 
   /** Loads the text on the right: a diff, a commit or the history of a branch. */
-  async loadDetail(): Promise<void> {
+  loadDetail(): Promise<void> { return this.track(() => this.doLoadDetail()); }
+
+  private async doLoadDetail(): Promise<void> {
     const mine = ++this.token;
     const lines: DiffLine[] = [];
     const hunks: Hunk[] = [];
@@ -178,7 +186,9 @@ export class GitApp implements App {
     this.host.changed();
   }
 
-  private async act(label: string, args: string[], input?: string, keep = true): Promise<boolean> {
+  private act(label: string, args: string[], input?: string, keep = true): Promise<boolean> { return this.track(() => this.doAct(label, args, input, keep)); }
+
+  private async doAct(label: string, args: string[], input?: string, keep = true): Promise<boolean> {
     this.busy = label; this.host.changed();
     const r = await this.git(args, input);
     this.busy = '';

@@ -852,7 +852,7 @@ describe('disk program', () => {
     writeFileSync(join(d, 'note.txt'), 'x'.repeat(50));
     return d;
   };
-  const settle = async (app: DiskApp) => { for (let i = 0; i < 200 && app.scanning; i++) await flush(); };
+  const settle = async (app: DiskApp) => { for (let i = 0; i < 2000 && app.scanning; i++) await flush(); };
   it('formats sizes', () => expect([human(512), human(2048), human(5 * 1024 ** 3)]).toEqual(['512B', '2.0K', '5.0G']));
   it('counts a folder and everything in it', async () => {
     const d = tree();
@@ -866,6 +866,7 @@ describe('disk program', () => {
     const app = new DiskApp(host(d) as AppHost);
     await settle(app);
     expect(app.shown.map((e) => e.name)[0]).toBe('big');
+    expect(app.sel).toBe(0); // the cursor stays on top while folder sizes arrive in a changing order
     app.key(key('', { return: true }));
     await settle(app);
     expect(app.dir).toBe(join(d, 'big'));
@@ -894,7 +895,7 @@ describe('disk program', () => {
     app.key(key('n'));
     expect(existsSync(join(d, 'note.txt'))).toBe(true);
     app.key(key('d')); app.key(key('y'));
-    for (let i = 0; i < 100 && existsSync(join(d, 'note.txt')); i++) await flush();
+    await new Promise((r) => setTimeout(r, 20));
     await settle(app);
     expect(existsSync(join(d, 'note.txt'))).toBe(false);
     expect(app.shown.some((e) => e.name === 'note.txt')).toBe(false);
@@ -1017,7 +1018,7 @@ describe('git program', () => {
     sh(d, 'add', '-A'); sh(d, 'commit', '-qm', 'first');
     return d;
   };
-  const settle = async (app: GitApp) => { for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 40)); if (!app.busy) break; } await new Promise((r) => setTimeout(r, 60)); };
+  const settle = async (app: GitApp) => { await new Promise((r) => setTimeout(r, 20)); for (let i = 0; i < 600 && app.working; i++) await new Promise((r) => setTimeout(r, 25)); };
   const hasGit = (() => { try { execFileSync('git', ['--version']); return true; } catch { return false; } })();
   const run = hasGit ? it : it.skip;
 

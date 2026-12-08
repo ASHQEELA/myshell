@@ -109,15 +109,17 @@ export class DiskApp implements App {
     this.cancel.stop = true;
     const cancel: Cancel = { stop: false };
     this.cancel = cancel;
+    // Keep the cursor on the same name only when the folder stays the same or the caller names one.
+    // A new folder starts at the top, because sizes arrive in a changing order while it is counted.
+    const follow = keep || (path === this.dir ? this.shown[this.sel]?.name ?? '' : '');
     this.error = ''; this.scanning = true; this.confirm = null;
     if (path !== this.dir) { this.entries = []; this.sel = 0; this.top = 0; }
     this.dir = path;
     try {
       await scanFolder(path, (list) => {
         if (cancel.stop) return;
-        const was = keep || this.shown[this.sel]?.name;
         this.entries = list.map((e) => ({ ...e }));
-        const at = was ? this.shown.findIndex((e) => e.name === was) : -1;
+        const at = follow ? this.shown.findIndex((e) => e.name === follow) : -1;
         if (at >= 0) this.sel = at;
         this.host.changed();
       }, cancel);
@@ -146,6 +148,7 @@ export class DiskApp implements App {
   }
 
   private async remove(e: DiskEntry): Promise<void> {
+    this.scanning = true; // the list is out of date until the folder is read again
     try {
       await fsp.rm(join(this.dir, e.name), { recursive: true });
       this.host.say(`Deleted ${e.name} (${human(e.size)})`, 'ok');
