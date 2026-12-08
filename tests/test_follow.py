@@ -23,14 +23,14 @@ def tail(tmp, *args):
 
 def test_last_lines_reads_from_the_end(tmp_path):
     f = tmp_path / "log"
-    f.write_text("".join("line %d\n" % i for i in range(1, 2001)))
+    f.write_bytes(b"".join(b"line %d\n" % i for i in range(1, 2001)))
     assert follow.last_lines(str(f), 3) == [b"line 1998", b"line 1999", b"line 2000"]
     assert len(follow.last_lines(str(f), 5000)) == 2000
     assert follow.last_lines(str(f), 0) == []
 
 
 def test_tail_options(tmp_path):
-    (tmp_path / "a").write_text("1\n2\n3\n4\n5\n")
+    (tmp_path / "a").write_bytes(b"1\n2\n3\n4\n5\n")
     assert tail(tmp_path, "-n", "2", "a")[1] == "4\n5\n"
     assert tail(tmp_path, "-2", "a")[1] == "4\n5\n"
     assert tail(tmp_path, "-n3", "a")[1] == "3\n4\n5\n"
@@ -38,15 +38,15 @@ def test_tail_options(tmp_path):
 
 
 def test_tail_no_trailing_newline_and_empty(tmp_path):
-    (tmp_path / "a").write_text("x\ny")
+    (tmp_path / "a").write_bytes(b"x\ny")
     assert tail(tmp_path, "-n", "1", "a")[1] == "y\n"
     (tmp_path / "e").write_text("")
     assert tail(tmp_path, "e")[1] == ""
 
 
 def test_tail_several_files_and_missing(tmp_path):
-    (tmp_path / "a").write_text("A\n")
-    (tmp_path / "b").write_text("B\n")
+    (tmp_path / "a").write_bytes(b"A\n")
+    (tmp_path / "b").write_bytes(b"B\n")
     code, out, _ = tail(tmp_path, "a", "b")
     assert "==> a <==" in out and "==> b <==" in out
     code, _, err = tail(tmp_path, "nope")
@@ -56,7 +56,7 @@ def test_tail_several_files_and_missing(tmp_path):
 
 def test_follow_sees_new_text_and_truncation(tmp_path, monkeypatch):
     f = tmp_path / "log"
-    f.write_text("one\n")
+    f.write_bytes(b"one\n")
     out, err = io.StringIO(), io.StringIO()
     items = [{"name": "log", "path": str(f), "pos": 4, "ino": follow._ino(str(f))}]
     ticks = []
@@ -64,10 +64,10 @@ def test_follow_sees_new_text_and_truncation(tmp_path, monkeypatch):
     def fake_sleep(_):
         ticks.append(1)
         if len(ticks) == 1:
-            with open(f, "a") as h:
-                h.write("two\n")
+            with open(f, "ab") as h:
+                h.write(b"two\n")
         elif len(ticks) == 2:
-            f.write_text("new\n")
+            f.write_bytes(b"new\n")
 
     monkeypatch.setattr(follow, "_sleep", fake_sleep)
     follow._follow(items, False, out, err, 0, False, max_polls=4)
@@ -76,7 +76,7 @@ def test_follow_sees_new_text_and_truncation(tmp_path, monkeypatch):
 
 def test_follow_sees_a_replaced_file(tmp_path, monkeypatch):
     f = tmp_path / "log"
-    f.write_text("old line that is long\n")
+    f.write_bytes(b"old line that is long\n")
     items = [{"name": "log", "path": str(f), "pos": f.stat().st_size, "ino": follow._ino(str(f))}]
     out = io.StringIO()
     n = []
@@ -85,7 +85,7 @@ def test_follow_sees_a_replaced_file(tmp_path, monkeypatch):
         n.append(1)
         if len(n) == 1:
             f.rename(tmp_path / "log.1")
-            f.write_text("fresh\n")
+            f.write_bytes(b"fresh\n")
 
     monkeypatch.setattr(follow, "_sleep", fake_sleep)
     follow._follow(items, True, out, io.StringIO(), 0, False, max_polls=3)

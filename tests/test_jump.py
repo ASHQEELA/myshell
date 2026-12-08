@@ -131,8 +131,8 @@ def test_disk_scan_orders_by_size(tmp_path):
 
 
 def test_disk_counts_hard_links_once(tmp_path):
-    if not hasattr(os, "link"):
-        pytest.skip("no hard links")
+    if not hasattr(os, "link") or os.name == "nt":
+        pytest.skip("directory scans on Windows do not report link counts")
     f = tmp_path / "a"
     f.write_bytes(b"z" * 100_000)
     try:
