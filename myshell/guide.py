@@ -639,7 +639,7 @@ WELCOME_TEXT = (
     "myshell runs the commands you know: pipes, lists, background jobs, scripts and history. "
     "It works the same on Windows, macOS and Linux.\n"
     "Start the full-screen app with myshell. It has panels for files, processes, tasks and git, "
-    "and small programs: draw, code, mail, http, notes, json, play, calc and timer.\n"
+    "and small programs: draw, code, mail, http, notes, json, play, calc, timer and disk.\n"
     "Type guide to learn with examples, guide tip for a tip, and welcome to read this again."
 )
 

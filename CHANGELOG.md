@@ -2,6 +2,28 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.12.0
+
+Git, servers and live output
+- New `git` program (type `git` or `gitui` with no words). Three tabs: Status, Log and Branches. Stage files or single hunks, commit, pull, push, discard, switch and create branches.
+- New `hosts` command: a saved list of servers with `add`, `connect`, `run`, `cp`, `test`, `show` and `rm`. It also reads Host entries from `~/.ssh/config`.
+- New `tail` command with `-n`, `-f` and `-F`, the same on every system. In the screen, `tail -f FILE` opens a live viewer with colors for errors and warnings, a filter, pause and scroll.
+- New `watch` command. In the screen, `watch [-n SECONDS] COMMAND` reruns the command, lights up changed lines and lets you change the speed with + and -.
+
+## 0.11.0
+
+Jump and disk usage
+- New `z` command jumps to folders you used before. `z web` goes to the best match. Folders you use often and lately rank higher. `z -l` lists, `z -x` forgets, `z -c` cleans.
+- `cd` now remembers each folder for `z`. The list lives in `~/.myshell/jump.json`.
+- New `disk` program shows what takes space, biggest first, with bars. Enter opens a folder, Backspace goes up, `d` deletes after a question.
+- `disk` in the plain prompt prints the biggest items. `disk PATH -n 30` shows more.
+
+Network tools
+- New `net` command with seven actions: `ip`, `dns`, `ping`, `port`, `scan`, `cert` and `wait`.
+- `net ping` times TCP connections, so it needs no admin rights and works on Windows.
+- `net scan` checks common ports or a list such as `20-100,443`, up to 1024 ports at a time.
+- `net cert` shows the TLS certificate and the days left.
+
 ## 0.10.0
 
 Welcome

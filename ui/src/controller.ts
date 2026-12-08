@@ -12,6 +12,9 @@ import { MailApp } from './apps/mail.js';
 import { HttpApp } from './apps/http.js';
 import { NotesApp } from './apps/notes.js';
 import { JsonApp } from './apps/json.js';
+import { DiskApp } from './apps/disk.js';
+import { LiveApp, parseInterval } from './apps/live.js';
+import { GitApp } from './apps/git.js';
 import { PlayApp } from './apps/play.js';
 import { CalcApp } from './apps/calc.js';
 import { TimerApp } from './apps/timer.js';
@@ -117,6 +120,7 @@ export class Controller {
     if (line.startsWith('!')) return true;
     const words = line.trim().split(/\s+/);
     const first = words[0] ?? '';
+    if (first === 'hosts') return ['connect', 'ssh', 'run', 'cp'].includes(words[1] ?? ''); // these may ask for a password
     if (!NEEDS_TERMINAL.has(first)) return false;
     return !(first === 'top' && words.includes('-n')); // top -n 1 prints once and returns
   }
@@ -600,6 +604,12 @@ export class Controller {
     else if (kind === 'calc') this.app = new CalcApp(host);
     else if (kind === 'timer') this.app = new TimerApp(host, args.join(' '));
     else if (kind === 'welcome') this.app = new WelcomeApp(host);
+    else if (kind === 'disk') this.app = new DiskApp(host, args[0] ?? '');
+    else if (kind === 'git') this.app = new GitApp(host);
+    else if (kind === 'live') {
+      if (args[0] === 'tail') this.app = new LiveApp(host, 'tail', args[1] ?? '');
+      else { const o = parseInterval(args.slice(1)); this.app = new LiveApp(host, 'watch', o.rest.join(' '), o.secs); }
+    }
     else this.app = new MailApp(host);
     this.store.set({ app: kind, popup: null, find: { open: false, query: '', index: 0, total: 0 }, help: false });
     this.say('', 'muted');
@@ -893,13 +903,24 @@ export function commonPrefix(items: string[]): string {
   return prefix;
 }
 
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git' };
 
-/** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc` and `timer` open a program. A pipe or a list means a normal command. */
+/** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc`, `timer` and `disk` open a program. A pipe or a list means a normal command. */
 export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
-  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome)(?:\s+(.*))?$/.exec(line.trim());
+  const live = /^(watch|tail)\s+(.*)$/.exec(line.trim());
+  if (live) {
+    if (/[|;&<>$`]/.test(live[2] as string) && live[1] === 'tail') return null;
+    const words = [...(live[2] as string).matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
+    if (live[1] === 'tail') {
+      const follows = words.some((w) => w === '-f' || w === '-F' || w === '--follow');
+      const files = words.filter((w) => !w.startsWith('-') && !/^\d+$/.test(w));
+      return follows && files.length === 1 ? { kind: 'live', args: ['tail', files[0] as string] } : null;
+    }
+    return parseInterval(words).rest.length ? { kind: 'live', args: ['watch', ...words] } : null;
+  }
+  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui)(?:\s+(.*))?$/.exec(line.trim());
   if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
   const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome') && args.length) return null; // mail send and friends run as commands
+  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui') && args.length) return null; // mail send and friends run as commands
   return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

@@ -40,7 +40,7 @@ MIN_COLS, MIN_ROWS = 40, 10
 WIDE, MEDIUM = 132, 96  # columns needed to show the files panel, and the right-hand panels
 # programs that need the real terminal: the screen steps aside while they run
 NEEDS_TERMINAL = {"edit", "nano", "vi", "vim", "nvim", "less", "more", "man", "guide", "htop",
-                  "ssh", "python", "python3", "node", "irb", "top", "watch", "fzf"}
+                  "ssh", "python", "python3", "node", "irb", "top", "fzf"}
 ASCII = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|"}
 ROUND = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│"}
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")

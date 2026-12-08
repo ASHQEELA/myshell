@@ -30,6 +30,12 @@ export const HELP: Array<[string, string]> = [
   ['play [snake|2048]', 'two small games'],
   ['calc', 'calculator with history. In the prompt: calc 2 * (3 + 4)'],
   ['timer [25m]', 'focus timer, breaks and stopwatch. Space starts'],
+  ['disk [folder]', 'see what takes space. Enter opens, Backspace goes up, d deletes'],
+  ['z WORDS', 'jump to a folder you used before. z lists the top ones'],
+  ['watch [-n 2] CMD', 'run a command again and again. Changed lines light up. + - changes the speed'],
+  ['tail -f FILE', 'follow a log. Errors and warnings get color. / filters, Space pauses'],
+  ['git (no words) or gitui', 'status, hunk staging, commit, log and branches in one screen'],
+  ['hosts', 'saved servers: add, connect, run, cp, test. Also reads ~/.ssh/config'],
   ['welcome', 'Pip shows a short tour of what myshell does'],
   ['Esc', 'leave a program. Ctrl+Q quits myshell'],
 ];
@@ -37,5 +43,5 @@ export const HELP: Array<[string, string]> = [
 // Programs that need the real terminal. The screen steps aside while they run.
 export const NEEDS_TERMINAL = new Set([
   'edit', 'nano', 'vi', 'vim', 'nvim', 'less', 'more', 'man', 'htop', 'ssh', 'python', 'python3',
-  'node', 'irb', 'top', 'watch', 'fzf',
+  'node', 'irb', 'top', 'fzf',
 ]);
