@@ -35,6 +35,7 @@ export const HELP: Array<[string, string]> = [
   ['watch [-n 2] CMD', 'run a command again and again. Changed lines light up. + - changes the speed'],
   ['tail -f FILE', 'follow a log. Errors and warnings get color. / filters, Space pauses'],
   ['git (no words) or gitui', 'status, hunk staging, commit, log and branches in one screen'],
+  ['sim', 'network simulator: PCs, switches, routers, Cisco-style commands, packet stepping'],
   ['hosts', 'saved servers: add, connect, run, cp, test. Also reads ~/.ssh/config'],
   ['welcome', 'Pip shows a short tour of what myshell does'],
   ['Esc', 'leave a program. Ctrl+Q quits myshell'],

@@ -15,6 +15,7 @@ import { JsonApp } from './apps/json.js';
 import { DiskApp } from './apps/disk.js';
 import { LiveApp, parseInterval } from './apps/live.js';
 import { GitApp } from './apps/git.js';
+import { NetSimApp } from './apps/netsim.js';
 import { PlayApp } from './apps/play.js';
 import { CalcApp } from './apps/calc.js';
 import { TimerApp } from './apps/timer.js';
@@ -606,6 +607,7 @@ export class Controller {
     else if (kind === 'welcome') this.app = new WelcomeApp(host);
     else if (kind === 'disk') this.app = new DiskApp(host, args[0] ?? '');
     else if (kind === 'git') this.app = new GitApp(host);
+    else if (kind === 'sim') this.app = new NetSimApp(host);
     else if (kind === 'live') {
       if (args[0] === 'tail') this.app = new LiveApp(host, 'tail', args[1] ?? '');
       else { const o = parseInterval(args.slice(1)); this.app = new LiveApp(host, 'watch', o.rest.join(' '), o.secs); }
@@ -903,7 +905,7 @@ export function commonPrefix(items: string[]): string {
   return prefix;
 }
 
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim' };
 
 /** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc`, `timer` and `disk` open a program. A pipe or a list means a normal command. */
 export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
@@ -918,9 +920,9 @@ export function parseAppLine(line: string): { kind: AppKind; args: string[] } | 
     }
     return parseInterval(words).rest.length ? { kind: 'live', args: ['watch', ...words] } : null;
   }
-  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui)(?:\s+(.*))?$/.exec(line.trim());
+  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui|sim|netsim)(?:\s+(.*))?$/.exec(line.trim());
   if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
   const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui') && args.length) return null; // mail send and friends run as commands
+  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui' || m[1] === 'sim' || m[1] === 'netsim') && args.length) return null; // mail send and friends run as commands
   return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

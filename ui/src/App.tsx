@@ -1,40 +1,16 @@
-import { Box, Text, useInput, useStdin, useStdout } from "ink";
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactElement,
-} from "react";
-import {
-  functionKey,
-  handleFunctionKey,
-  handleKey,
-  isMouseReport,
-  type KeyEvent,
-} from "./keys.js";
-import { computeLayout } from "./layout.js";
-import { paletteFor } from "./theme.js";
-import { fitRow, type Row } from "./text.js";
-import { RowsView, RowView, frame } from "./components/rows.js";
-import {
-  appFooter,
-  commandRows,
-  fileRows,
-  footer,
-  envRows,
-  gitRows,
-  header,
-  helpRows,
-  paletteRows,
-  procRows,
-  schedRows,
-  tabSpans,
-} from "./components/panes.js";
-import type { Tabs } from "./tabs.js";
+import { Box, Text, useInput, useStdin, useStdout } from 'ink';
+import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { functionKey, handleFunctionKey, handleKey, isMouseReport, type KeyEvent } from './keys.js';
+import { computeLayout } from './layout.js';
+import { paletteFor } from './theme.js';
+import { fitRow, type Row } from './text.js';
+import { RowsView, RowView, frame } from './components/rows.js';
+import { appFooter, commandRows, fileRows, footer, envRows, gitRows, header, helpRows, paletteRows, procRows, schedRows, tabSpans } from './components/panes.js';
+import type { Tabs } from './tabs.js';
 
 function tabLabel(st: { cwd: string }): string {
-  const name = st.cwd.split(/[\\/]/).filter(Boolean).pop() ?? "/";
-  return name.length > 14 ? name.slice(0, 13) + "…" : name;
+  const name = st.cwd.split(/[\\/]/).filter(Boolean).pop() ?? '/';
+  return name.length > 14 ? name.slice(0, 13) + '…' : name;
 }
 
 export function App({ tabs }: { tabs: Tabs }): ReactElement {
@@ -42,17 +18,13 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   const { store, controller } = tabs.current();
   const s = store.get();
   const { stdout } = useStdout();
-  const [size, setSize] = useState({
-    cols: stdout.columns || 80,
-    rows: stdout.rows || 24,
-  });
+  const [size, setSize] = useState({ cols: stdout.columns || 80, rows: stdout.rows || 24 });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const onResize = () =>
-      setSize({ cols: stdout.columns || 80, rows: stdout.rows || 24 });
-    stdout.on("resize", onResize);
-    return () => void stdout.off("resize", onResize);
+    const onResize = () => setSize({ cols: stdout.columns || 80, rows: stdout.rows || 24 });
+    stdout.on('resize', onResize);
+    return () => void stdout.off('resize', onResize);
   }, [stdout]);
 
   // Refresh the process list and the schedule while the screen is open. A slow reply never
@@ -60,51 +32,33 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   useEffect(() => {
     let procsBusy = false;
     let schedBusy = false;
-    const visible = () =>
-      computeLayout(stdout.columns || 80, stdout.rows || 24, store.get().zoom)
-        .panels;
+    const visible = () => computeLayout(stdout.columns || 80, stdout.rows || 24, store.get().zoom).panels;
     const procs = setInterval(() => {
       const st = store.get();
-      const shown = Boolean(visible().procs) || st.zoom === "procs";
+      const shown = Boolean(visible().procs) || st.zoom === 'procs';
       if (procsBusy || (!shown && Date.now() % 10000 > 2000)) return;
       procsBusy = true;
-      void controller
-        .refreshProcs()
-        .catch(() => undefined)
-        .finally(() => {
-          procsBusy = false;
-        });
+      void controller.refreshProcs().catch(() => undefined).finally(() => { procsBusy = false; });
     }, 2000);
     const clock = setInterval(() => controller.tickClock(), 5000);
-    const sys = setInterval(
-      () => void controller.refreshSys().catch(() => undefined),
-      3000,
-    );
+    const sys = setInterval(() => void controller.refreshSys().catch(() => undefined), 3000);
     void controller.refreshSys().catch(() => undefined);
     const sched = setInterval(() => {
       if (schedBusy) return;
       schedBusy = true;
-      void controller
-        .refreshSched()
-        .catch(() => undefined)
-        .finally(() => {
-          schedBusy = false;
-        });
+      void controller.refreshSched().catch(() => undefined).finally(() => { schedBusy = false; });
     }, 5000);
-    return () => {
-      clearInterval(procs);
-      clearInterval(sched);
-      clearInterval(sys);
-      clearInterval(clock);
-    };
+    return () => { clearInterval(procs); clearInterval(sched); clearInterval(sys); clearInterval(clock); };
   }, [controller, store, stdout]);
 
+  // the spinner turns only while a command runs, so an idle screen draws nothing
   useEffect(() => {
     if (!s.running) return;
     const spin = setInterval(() => setTick((t) => t + 1), 150);
     return () => clearInterval(spin);
   }, [s.running]);
 
+  // Ink drops function keys, so read the raw data it also publishes
   const { internal_eventEmitter: raw } = useStdin();
   useEffect(() => {
     const onRaw = (data: unknown): void => {
@@ -113,42 +67,23 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
       if (n !== null) handleFunctionKey(controller, n);
       for (const m of text.matchAll(/\x1b\[<0;(\d+);1M/g)) {
         const col = Number(m[1]);
-        tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get()))).forEach(
-          ([a, b], i) => {
-            if (col >= a && col <= b) tabs.go(i);
-          },
-        );
+        tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get()))).forEach(([a, b], i) => { if (col >= a && col <= b) tabs.go(i); });
       }
       for (const m of text.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
-        void controller.mouse(
-          Number(m[2]),
-          Number(m[3]),
-          Number(m[1]),
-          m[4] === "m",
-        );
+        void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]), m[4] === 'm');
       }
     };
-    raw?.on("input", onRaw);
-    return () => void raw?.removeListener("input", onRaw);
+    raw?.on('input', onRaw);
+    return () => void raw?.removeListener('input', onRaw);
   }, [raw, controller, tabs]);
 
   useInput((input, key) => {
     if (isMouseReport(input)) return; // a mouse report, handled above
     // Ink drops the ESC of a function key sequence and sets meta, so rebuild it
     const ev: KeyEvent = {
-      input,
-      upArrow: key.upArrow,
-      downArrow: key.downArrow,
-      leftArrow: key.leftArrow,
-      rightArrow: key.rightArrow,
-      pageUp: key.pageUp,
-      pageDown: key.pageDown,
-      return: key.return,
-      escape: key.escape,
-      tab: key.tab,
-      shift: key.shift,
-      ctrl: key.ctrl,
-      meta: key.meta,
+      input, upArrow: key.upArrow, downArrow: key.downArrow, leftArrow: key.leftArrow, rightArrow: key.rightArrow,
+      pageUp: key.pageUp, pageDown: key.pageDown, return: key.return, escape: key.escape, tab: key.tab,
+      shift: key.shift, ctrl: key.ctrl, meta: key.meta,
       // Ink reports the Backspace key as "delete". Forward delete is rare, so both erase backwards.
       backspace: key.backspace || key.delete,
     };
@@ -159,128 +94,45 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   const { cols, rows } = size;
   const layout = computeLayout(cols, rows, s.zoom);
   if (layout.tooSmall) {
-    return (
-      <Text>
-        myshell needs at least 40 columns and 10 rows. Make the window bigger.
-      </Text>
-    );
+    return <Text>myshell needs at least 40 columns and 10 rows. Make the window bigger.</Text>;
   }
   const g = layout.panels;
   const blocks: Record<string, ReactElement | null> = {};
-  const mk = (
-    name: "cmd" | "files" | "procs" | "cron" | "git" | "env",
-    title: string,
-    hint: string,
-    build: (w: number, h: number, f: boolean) => Row[],
-  ) => {
+  const mk = (name: 'cmd' | 'files' | 'procs' | 'cron' | 'git' | 'env', title: string, hint: string, build: (w: number, h: number, f: boolean) => Row[]) => {
     const box = g[name];
     if (!box) return null;
     const f = s.focus === name;
     const inner = build(box.width - 2, box.height - 2, f);
-    const shown =
-      s.help && name === "cmd"
-        ? helpRows(s, p, box.width - 2, box.height - 2)
-        : inner;
-    return (
-      <RowsView
-        key={name}
-        width={box.width}
-        rows={frame(
-          shown,
-          box.width,
-          box.height,
-          s.help && name === "cmd" ? "Keys" : title,
-          f,
-          p,
-          hint,
-        )}
-      />
-    );
+    const shown = s.help && name === 'cmd' ? helpRows(s, p, box.width - 2, box.height - 2) : inner;
+    return <RowsView key={name} width={box.width} rows={frame(shown, box.width, box.height, s.help && name === 'cmd' ? 'Keys' : title, f, p, hint)} />;
   };
-  blocks.cmd = mk("cmd", "Commands", s.running ? "running" : "", (w, h, f) =>
-    commandRows(s, controller, p, w, h, f, tick),
-  );
-  blocks.files = mk(
-    "files",
-    "Files",
-    s.files.hidden ? "hidden shown" : "",
-    (w, h, f) => fileRows(s, p, w, h, f),
-  );
-  blocks.procs = mk("procs", "Processes", `sort ${s.procs.sort}`, (w, h, f) =>
-    procRows(s, controller, p, w, h, f),
-  );
-  blocks.git = mk("git", "Git", "Esc back", (w, h, f) =>
-    gitRows(s, p, w, h, f),
-  );
-  blocks.env = mk("env", "Aliases and variables", "Esc back", (w, h, f) =>
-    envRows(s, controller, p, w, h, f),
-  );
-  blocks.cron = mk("cron", "Schedule", "", (w, h, f) =>
-    schedRows(s, controller, p, w, h, f),
-  );
+  blocks.cmd = mk('cmd', 'Commands', s.running ? 'running' : '', (w, h, f) => commandRows(s, controller, p, w, h, f, tick));
+  blocks.files = mk('files', 'Files', s.files.hidden ? 'hidden shown' : '', (w, h, f) => fileRows(s, p, w, h, f));
+  blocks.procs = mk('procs', 'Processes', `sort ${s.procs.sort}`, (w, h, f) => procRows(s, controller, p, w, h, f));
+  blocks.git = mk('git', 'Git', 'Esc back', (w, h, f) => gitRows(s, p, w, h, f));
+  blocks.env = mk('env', 'Aliases and variables', 'Esc back', (w, h, f) => envRows(s, controller, p, w, h, f));
+  blocks.cron = mk('cron', 'Schedule', '', (w, h, f) => schedRows(s, controller, p, w, h, f));
 
   const right = g.procs && g.cron && !s.zoom;
   const app = controller.app;
-  const bar = (row: Row): Row => fitRow(row, cols, { t: " ", bg: p.appBg });
+  const bar = (row: Row): Row => fitRow(row, cols, { t: ' ', bg: p.appBg });
   return (
     <Box flexDirection="column" width={cols} height={rows}>
-      <RowView
-        row={bar(
-          header(s, p, cols, {
-            labels: tabs.sessions.map((x) => tabLabel(x.store.get())),
-            active: tabs.active,
-          }),
-        )}
-      />
+      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active }))} />
       <Box flexDirection="row" width={cols} height={rows - 2}>
         {app ? (
-          <RowsView
-            width={cols}
-            rows={frame(
-              app.rows(p, cols - 2, rows - 4),
-              cols,
-              rows - 2,
-              app.title(),
-              true,
-              p,
-              app.hint(),
-            )}
-          />
+          <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />
         ) : s.palette.open ? (
-          <RowsView
-            width={cols}
-            rows={frame(
-              paletteRows(s, p, cols - 2, rows - 4),
-              cols,
-              rows - 2,
-              s.palette.mode === "history"
-                ? "History"
-                : s.palette.mode === "theme"
-                  ? "Theme"
-                  : "Search",
-              true,
-              p,
-              "Enter use  Esc close",
-            )}
-          />
-        ) : s.zoom ? (
-          blocks[s.zoom]
-        ) : (
+          <RowsView width={cols} rows={frame(paletteRows(s, p, cols - 2, rows - 4), cols, rows - 2, s.palette.mode === 'history' ? 'History' : s.palette.mode === 'theme' ? 'Theme' : 'Search', true, p, 'Enter use  Esc close')} />
+        ) : s.zoom ? blocks[s.zoom] : (
           <>
             {blocks.files}
             {blocks.cmd}
-            {right ? (
-              <Box flexDirection="column">
-                {blocks.procs}
-                {blocks.cron}
-              </Box>
-            ) : null}
+            {right ? <Box flexDirection="column">{blocks.procs}{blocks.cron}</Box> : null}
           </>
         )}
       </Box>
-      <RowView
-        row={bar(app ? appFooter(s, p, cols, app.keys()) : footer(s, p, cols))}
-      />
+      <RowView row={bar(app ? appFooter(s, p, cols, app.keys()) : footer(s, p, cols))} />
     </Box>
   );
 }

@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "myshell-py"
-version = "0.12.2"
+version = "0.13.0"
 description = "A Unix-style shell written in Python, with a built-in guide."
-readme = "README.md"
+readme = "readme/PYPI.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
 keywords = ["shell", "education", "terminal"]

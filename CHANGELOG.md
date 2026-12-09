@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.13.0
+
+Network simulator
+- New `sim` program: a lite packet tracer with PCs, switches and routers on a map.
+- Cisco-style command line for routers and switches: interfaces, IP addresses, static routes, VLANs, `show` commands, `ping`, `traceroute`, `?` help and Tab completion.
+- Step through the packets of a ping or traceroute.
+- Four example labs with goals. Save and open your own maps.
+
 ## 0.12.0
 
 Git, servers and live output

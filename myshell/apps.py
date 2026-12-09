@@ -35,6 +35,7 @@ def builtin_welcome(state, args: List[str], stdout: TextIO, stderr: TextIO) -> i
 
 
 builtin_timer = _screen_only("timer", "In the plain prompt, use sleep SECONDS to wait.")
+builtin_sim = _screen_only("sim", "A lite packet tracer with PCs, switches and routers.")
 
 
 USAGE = """usage:
@@ -304,4 +305,4 @@ def builtin_calc(state, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
 
 
 BUILTINS = {"mail": builtin_mail, "draw": builtin_draw, "code": builtin_code, "http": builtin_http, "notes": builtin_notes,
-            "json": builtin_json, "play": builtin_play, "calc": builtin_calc, "timer": builtin_timer, "welcome": builtin_welcome}
+            "json": builtin_json, "play": builtin_play, "calc": builtin_calc, "timer": builtin_timer, "welcome": builtin_welcome, "sim": builtin_sim}
