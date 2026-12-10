@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.15.0
+
+Snippets, archives and replace
+- New `snip`: save a command by name, with `{slot}` values, and run it.
+- New `zip`, `unzip` and `tar` for systems that lack them. They refuse unsafe names when unpacking.
+- New `replace`: change text across many files. It previews first and writes only with `--apply`. Options: `-r`, `-i`, `-w`, `-g GLOB`.
+
 ## 0.14.0
 
 Databases and tasks

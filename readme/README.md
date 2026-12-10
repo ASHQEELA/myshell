@@ -172,6 +172,27 @@ Type `sim` to open a small packet tracer. Build a network, configure it with Cis
 - `o` opens four example labs: basic, router, static routes and VLANs. `w` saves a map. Your work is kept in `~/.myshell/sim`.
 - The simulator learns MAC addresses, answers ARP, drops the first ping packet on an ARP miss like IOS does, routes by longest prefix, counts TTL and sends ICMP errors.
 
+## Snippets, archives and replace
+
+Three plain commands that work the same on every system.
+
+```
+snip add up "git pull && git push {remote}"   save a command with a slot
+snip up origin                                run it. Also: snip up remote=origin
+snip                                          list. Also: snip show NAME, snip rm NAME
+
+zip out.zip src notes.txt        unzip -l out.zip       unzip -d dest out.zip
+tar -czf out.tar.gz src          tar -tf out.tar.gz     tar -xzf out.tar.gz -C dest
+
+replace old new                  preview every change in the folder
+replace old new -g '*.py' --apply     write the changes. Also -r regex, -i ignore case, -w whole word
+```
+
+- Snippets live in `~/.myshell/snippets.json`.
+- `zip`, `unzip` and `tar` only apply when your system has no tool of that name. A real tool always wins.
+- Unpacking refuses names that would leave the target folder.
+- `replace` skips `.git`, `node_modules`, hidden folders and binary files.
+
 ## Database browser
 
 Type `db FILE.db` to browse a SQLite file. It opens read-only, so nothing changes.
@@ -300,7 +321,7 @@ net wait localhost 5432   wait until a port opens (-t SECONDS)
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.14.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.15.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

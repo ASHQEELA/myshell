@@ -29,6 +29,7 @@ guide                   Pip's lessons
 - Built-in `ls`, `cat`, `grep`, `ps`, `top` and more, so scripts behave the same on Windows.
 - A full-screen app with files, commands, processes, schedule and variables in one window.
 - Programs: draw, code, mail, http, notes, json, play, calc, timer, disk, git, tail, watch, hosts, db (SQLite browser), tasks and sim (a lite packet tracer).
+- Snippets (`snip`), archives (`zip`, `unzip`, `tar`) and `replace` across many files.
 - Network tools (`net`), folder jump (`z`) and saved servers (`hosts`).
 - Pip, the guide, with lessons you run in place.
 - Plugins: add your own commands with one file.
