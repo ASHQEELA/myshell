@@ -1,6 +1,7 @@
 import { fmtIp, maskLen, netOf } from './net.js';
 
-export type Kind = 'pc' | 'switch' | 'router';
+export type Kind = 'pc' | 'switch' | 'router' | 'server';
+export const isHost = (k: Kind): boolean => k === 'pc' || k === 'server';
 export const BCAST = 'ffff.ffff.ffff';
 
 export interface Iface {
@@ -65,7 +66,7 @@ export interface TraceHop { n: number; probes: Array<{ from: number | null; ms: 
 const MAX_FRAMES = 2500;
 
 export function portNames(kind: Kind): string[] {
-  if (kind === 'pc') return ['FastEthernet0'];
+  if (kind === 'pc' || kind === 'server') return ['FastEthernet0'];
   if (kind === 'router') return ['GigabitEthernet0/0', 'GigabitEthernet0/1', 'GigabitEthernet0/2', 'GigabitEthernet0/3'];
   return [...Array.from({ length: 8 }, (_, i) => `FastEthernet0/${i + 1}`), 'GigabitEthernet0/1', 'GigabitEthernet0/2'];
 }
@@ -84,7 +85,7 @@ export class Sim {
   private frames = 0;
   private storm = false;
   private nextId = 1;
-  private nameCount: Record<Kind, number> = { pc: 0, switch: 0, router: 0 };
+  private nameCount: Record<Kind, number> = { pc: 0, switch: 0, router: 0, server: 0 };
 
   // ---- building
   dev(id: string): Device | undefined { return this.devices.find((d) => d.id === id); }
@@ -97,7 +98,7 @@ export class Sim {
   }
 
   addDevice(kind: Kind, x: number, y: number, name?: string): Device {
-    const label = kind === 'pc' ? 'PC' : kind === 'switch' ? 'Switch' : 'Router';
+    const label = kind === 'pc' ? 'PC' : kind === 'switch' ? 'Switch' : kind === 'server' ? 'Server' : 'Router';
     let nm = name;
     if (!nm) { do { nm = `${label}${this.nameCount[kind]++}`; } while (this.byName(nm)); }
     const d: Device = {
@@ -131,7 +132,7 @@ export class Sim {
     const a = this.dev(aId), b = this.dev(bId);
     if (!a || !b) return 'Pick two devices.';
     if (a === b) return 'A device cannot link to itself.';
-    if (a.kind === 'pc' && b.kind === 'pc') return 'Link a PC to a switch or router. Two PCs need a crossover cable, which this lite version skips.';
+    if (isHost(a.kind) && isHost(b.kind)) return 'Link a PC or server to a switch or router. Two hosts need a crossover cable, which this lite version skips.';
     const ia = this.freeIface(a), ib = this.freeIface(b);
     if (!ia) return `${a.name} has no free port.`;
     if (!ib) return `${b.name} has no free port.`;
@@ -200,7 +201,7 @@ export class Sim {
       }
     }
     const statics: Route[] = [...d.routes];
-    if (d.kind === 'pc' && d.gateway) statics.push({ net: 0, mask: 0, via: d.gateway });
+    if (isHost(d.kind) && d.gateway) statics.push({ net: 0, mask: 0, via: d.gateway });
     for (const r of statics) {
       if (netOf(dst, r.mask) !== r.net) continue;
       const len = maskLen(r.mask);
@@ -227,7 +228,7 @@ export class Sim {
     return true;
   }
 
-  private ttlOf(d: Device): number { return d.kind === 'pc' ? 128 : 255; }
+  private ttlOf(d: Device): number { return isHost(d.kind) ? 128 : 255; }
 
   // ---- receiving
   private process(): void {
@@ -350,7 +351,7 @@ export class Sim {
   // ---- DHCP
   private dhcpRx(d: Device, i: Iface, f: Frame): void {
     const m = f.dhcp as NonNullable<Frame['dhcp']>;
-    if (d.kind === 'router' && m.op === 'discover') {
+    if ((d.kind === 'router' || d.kind === 'server') && m.op === 'discover') {
       if (!i.ip || i.shut) return;
       const pool = (d.pools ?? []).find((p) => p.net !== 0 && netOf(i.ip, p.mask) === p.net);
       if (!pool) { this.log(d, `${d.name}: DHCP request on ${shortIface(i.name)}, but no pool matches this network.`, 'drop'); return; }
@@ -397,7 +398,7 @@ export class Sim {
     const ok = this.sendIp(src, { src: 0, dst, ttl, icmp: { type: 'echo', id, seq } });
     if (!ok) {
       this.log(src, `${src.name}: no route to ${fmtIp(dst)}.`, 'drop');
-      this.probe.result = { type: 'unreach', from: src.kind === 'pc' ? (src.ifaces[0]?.ip ?? 0) : 0, ttl: 0 };
+      this.probe.result = { type: 'unreach', from: isHost(src.kind) ? (src.ifaces[0]?.ip ?? 0) : 0, ttl: 0 };
     }
     this.process();
     const p = this.probe;

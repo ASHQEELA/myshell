@@ -195,6 +195,37 @@ describe('cli', () => {
   });
 });
 
+describe('servers', () => {
+  it('serves DHCP from a server, with a first address, and answers pings', () => {
+    const s = EXAMPLES.find((e) => e.id === 'dhcpserver')!.build();
+    const srv = s.devices.find((d) => d.kind === 'server')!;
+    const sc = new Cli(s, srv.id);
+    expect(sc.exec('dhcp pool 192.168.10.0/24 192.168.10.1 192.168.10.10').lines[0]).toContain('DHCP is on');
+    const pcs = s.devices.filter((d) => d.kind === 'pc');
+    expect(new Cli(s, pcs[0]!.id).exec('ip dhcp').lines[0]).toContain('successful');
+    expect(new Cli(s, pcs[1]!.id).exec('ip dhcp').lines[0]).toContain('successful');
+    expect(pcs.map((p) => fmtIp(p.ifaces[0]!.ip)).slice(0, 2)).toEqual(['192.168.10.10', '192.168.10.11']);
+    expect(pcs[0]!.gateway).toBe(parseIp('192.168.10.1'));
+    expect(sc.exec('show dhcp').lines.join('\n')).toContain('192.168.10.11');
+    expect(s.ping(pcs[0]!.id, srv.ifaces[0]!.ip).received).toBeGreaterThan(0);
+    expect(sc.exec('ping 192.168.10.10').lines.join('\n')).toContain('Reply from 192.168.10.10');
+    expect(sc.exec('dhcp off').lines[0]).toBe('DHCP is off.');
+    expect(new Cli(s, pcs[2]!.id).exec('ip dhcp').lines[0]).toContain('failed');
+  });
+
+  it('keeps clients and routers off the server commands, and refuses a pool on another network', () => {
+    const s = EXAMPLES.find((e) => e.id === 'dhcpserver')!.build();
+    const srv = s.devices.find((d) => d.kind === 'server')!;
+    const pc = s.devices.find((d) => d.kind === 'pc')!;
+    expect(new Cli(s, pc.id).exec('dhcp pool 10.0.0.0/24').lines[0]).toContain('%'.slice(0, 0) + 'Invalid');
+    expect(new Cli(s, srv.id).exec('dhcp pool 10.0.0.0/24').lines[0]).toContain('first');
+    expect(new Cli(s, srv.id).exec('ip dhcp').lines[0]).toBeDefined();
+    expect(s.connect(srv.id, srv.id)).toBeTypeOf('string');
+    const other = s.addDevice('server', 5, 5);
+    expect(s.connect(srv.id, other.id)).toContain('crossover');
+  });
+});
+
 describe('DHCP and access lists', () => {
   const run = (c: Cli, ...lines: string[]): string[] => lines.flatMap((l) => c.exec(l).lines);
 

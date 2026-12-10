@@ -99,4 +99,17 @@ export const EXAMPLES: Example[] = [
       return s;
     },
   },
+  {
+    id: 'dhcpserver', title: 'Lab: a DHCP server on the LAN',
+    goal: ['Server0 sits on the LAN with the address 192.168.10.2. Three PCs have no address.', 'Open Server0 and run: dhcp pool 192.168.10.0/24 192.168.10.1 192.168.10.10', 'That hands out 192.168.10.10 and up, with 192.168.10.1 as the gateway.', 'Open each PC and run: ip dhcp. Then run show dhcp on Server0 to see the leases.'],
+    build: () => {
+      const s = new Sim();
+      const sw = s.addDevice('switch', 2, 1);
+      const srv = s.addDevice('server', 2, 0);
+      srv.ifaces[0]!.ip = ip('192.168.10.2'); srv.ifaces[0]!.mask = lenToMask(24);
+      s.connect(srv.id, sw.id);
+      for (const x of [0, 1, 3]) { const p = s.addDevice('pc', x, 2); s.connect(p.id, sw.id); }
+      return s;
+    },
+  },
 ];

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NetSimApp } from '../src/apps/netsim.js';
+import { NetSimApp, icon } from '../src/apps/netsim.js';
 import type { AppHost } from '../src/apps/base.js';
 import { PALETTES } from '../src/theme.js';
 
@@ -103,5 +103,29 @@ describe('network simulator app', () => {
     app.key(k('x')); app.key(k('y'));
     expect(app.sim.devices.length).toBe(n - 1);
     expect(app.key(k('', { escape: true }))).toBe(true);
+  });
+
+  it('draws each kind of device with its own icon', () => {
+    const app = mk();
+    app.loadExample('dhcpserver', false);
+    const t = text(app, 100, 34);
+    expect(t).toContain('[=======]'); // the server rack
+    expect(t).toContain('╔══'); // the switch
+    expect(t).toContain('┬┬'); // the PC stand
+    app.loadExample('router', false);
+    expect(text(app, 100, 34)).toContain('←──┼──→');
+    const r = app.sim.devices.find((d) => d.kind === 'router')!;
+    r.pools = [{ name: 'x', net: 1, mask: 1, gateway: 0, dns: 0 }];
+    r.ifaces[0]!.aclIn = '100';
+    expect(icon(r)[3]).toContain('DHCP ACL');
+    for (const d of app.sim.devices) for (const row of icon(d)) expect([...row].length).toBe(12);
+  });
+
+  it('adds a server with v', () => {
+    const app = mk();
+    app.cursor = { x: 5, y: 2 };
+    app.key(k('a')); app.key(k('v'));
+    expect(app.sim.devices.at(-1)?.kind).toBe('server');
+    expect(app.sim.devices.at(-1)?.name).toBe('Server0');
   });
 });

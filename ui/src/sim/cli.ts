@@ -1,4 +1,4 @@
-import { shortIface, type AclRule, type AclSpec, type Device, type DhcpPool, type Iface, type Sim } from './engine.js';
+import { isHost, shortIface, type AclRule, type AclSpec, type Device, type DhcpPool, type Iface, type Sim } from './engine.js';
 import { fmtIp, isUsableHost, maskLen, netOf, parseAddrMask, parseIp } from './net.js';
 
 export type Mode = 'user' | 'priv' | 'config' | 'if' | 'vlan' | 'pc' | 'dhcp' | 'acl';
@@ -6,7 +6,7 @@ export type Mode = 'user' | 'priv' | 'config' | 'if' | 'vlan' | 'pc' | 'dhcp' | 
 interface Cmd {
   pat: string[]; // a word, <arg> for one word, <*> for the rest of the line
   modes: Mode[];
-  kinds?: Array<'switch' | 'router'>;
+  kinds?: Array<'switch' | 'router' | 'pc' | 'server'>;
   help: string;
   run: (a: string[], c: Cli) => string[] | void;
 }
@@ -25,7 +25,7 @@ export class Cli {
   private notice: string[] = [];
 
   constructor(readonly sim: Sim, readonly devId: string) {
-    this.mode = this.dev.kind === 'pc' ? 'pc' : 'user';
+    this.mode = isHost(this.dev.kind) ? 'pc' : 'user';
   }
 
   get dev(): Device { return this.sim.dev(this.devId) as Device; }
@@ -45,12 +45,12 @@ export class Cli {
   }
 
   banner(): string[] {
-    if (this.mode === 'pc') return [`${this.dev.name} command prompt. Type help to see the commands.`, ''];
+    if (this.mode === 'pc') return [`${this.dev.name} ${this.dev.kind === 'server' ? 'server console' : 'command prompt'}. Type help to see the commands.`, ''];
     return [`${this.dev.name}. Type ? for the commands. Use enable, then configure terminal.`, ''];
   }
 
   // ---- matching
-  private commands(): Cmd[] { return COMMANDS.filter((c) => c.modes.includes(this.mode) && (!c.kinds || c.kinds.includes(this.dev.kind as 'switch' | 'router'))); }
+  private commands(): Cmd[] { return COMMANDS.filter((c) => c.modes.includes(this.mode) && (!c.kinds || c.kinds.includes(this.dev.kind))); }
 
   private static kw(t: string, w: string): boolean { return t.length > 0 && w.startsWith(t); }
 
@@ -405,13 +405,29 @@ const COMMANDS: Cmd[] = [
   // PC
   { pat: ['ipconfig'], modes: ['pc'], help: 'show the address', run: (_a, c) => ipconfig(c.dev, false) },
   { pat: ['ipconfig', '/all'], modes: ['pc'], help: 'show everything', run: (_a, c) => ipconfig(c.dev, true) },
-  { pat: ['ip', 'dhcp'], modes: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
-  { pat: ['ipconfig', '/renew'], modes: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
+  { pat: ['ip', 'dhcp'], modes: ['pc'], kinds: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
+  { pat: ['ipconfig', '/renew'], modes: ['pc'], kinds: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
   { pat: ['ip', '<*>'], modes: ['pc'], help: 'set the address: ip 10.0.0.2/24 10.0.0.1', run: (a, c) => setPcIp(c, a) },
   { pat: ['ping', '<host>'], modes: ['pc'], help: 'send four echo requests', run: (a, c) => pcPing(c, a) },
   { pat: ['tracert', '<host>'], modes: ['pc'], help: 'show the route', run: (a, c) => pcTrace(c, a) },
   { pat: ['arp', '-a'], modes: ['pc'], help: 'show learned addresses', run: (_a, c) => { const t = Object.entries(c.dev.arp); return t.length ? ['  Internet Address      Physical Address      Type', ...t.map(([ip, e]) => `  ${ip.padEnd(20)}  ${e.mac.padEnd(20)}  dynamic`)] : ['No ARP entries found.']; } },
-  { pat: ['help'], modes: ['pc'], help: 'list commands', run: () => ['ipconfig            show the address', 'ipconfig /all        show everything', 'ip ADDR/LEN [GW]    set the address and gateway (or ip ADDR MASK [GW])', 'ip dhcp             ask a DHCP server for an address (also ipconfig /renew)', 'ping HOST           HOST is an address or a device name', 'tracert HOST        show the route', 'arp -a              show learned addresses', 'exit                close this window'] },
+  { pat: ['dhcp', 'pool', '<*>'], modes: ['pc'], kinds: ['server'], help: 'serve addresses: dhcp pool 192.168.10.0/24 [GATEWAY] [FIRST]', run: (a, c) => {
+    const t = (a[0] as string).split(/\s+/);
+    const r = parseAddrMask(t[0] as string);
+    if (typeof r === 'string') return [r, 'Use: dhcp pool NETWORK/LENGTH [GATEWAY] [FIRST-ADDRESS]'];
+    const net = netOf(r.ip, r.mask);
+    const gw = t[1] === undefined ? 0 : parseIp(t[1]);
+    const first = t[2] === undefined ? 0 : parseIp(t[2]);
+    if (gw === null || first === null || t.length > 3) return ['Use: dhcp pool NETWORK/LENGTH [GATEWAY] [FIRST-ADDRESS]'];
+    const mine = (c.dev.ifaces[0] as Iface).ip;
+    if (!mine || netOf(mine, r.mask) !== net) return ['Give this server an address on that network first: ip ADDRESS/LENGTH'];
+    c.dev.pools = [{ name: 'server', net, mask: r.mask, gateway: gw, dns: 0 }];
+    c.dev.excluded = first > net + 1 ? [{ from: net + 1, to: first - 1 }] : [];
+    return [`DHCP is on. Pool ${fmtIp(net)}/${maskLen(r.mask)}${gw ? ` gateway ${fmtIp(gw)}` : ''}${first > net + 1 ? `, first address ${fmtIp(first)}` : ''}.`];
+  } },
+  { pat: ['dhcp', 'off'], modes: ['pc'], kinds: ['server'], help: 'stop serving addresses', run: (_a, c) => { c.dev.pools = []; c.dev.excluded = []; return ['DHCP is off.']; } },
+  { pat: ['show', 'dhcp'], modes: ['pc'], kinds: ['server'], help: 'pool and leases', run: (_a, c) => { const p = c.dev.pools?.[0]; return [p ? `Pool ${fmtIp(p.net)}/${maskLen(p.mask)}${p.gateway ? ` gateway ${fmtIp(p.gateway)}` : ''}` : 'DHCP is off. Use: dhcp pool 192.168.10.0/24 [GATEWAY] [FIRST]', ...showDhcp(c.dev)]; } },
+  { pat: ['help'], modes: ['pc'], help: 'list commands', run: (_a, c) => [...(c.dev.kind === 'server' ? ['dhcp pool NET/LEN [GW] [FIRST]   hand out addresses', 'dhcp off            stop handing out addresses', 'show dhcp           pool and leases'] : []), 'ipconfig            show the address', 'ipconfig /all        show everything', 'ip ADDR/LEN [GW]    set the address and gateway (or ip ADDR MASK [GW])', ...(c.dev.kind === 'pc' ? ['ip dhcp             ask a DHCP server for an address (also ipconfig /renew)'] : []), 'ping HOST           HOST is an address or a device name', 'tracert HOST        show the route', 'arp -a              show learned addresses', 'exit                close this window'] },
   { pat: ['exit'], modes: ['pc'], help: 'close', run: () => undefined },
 
   // user and privileged

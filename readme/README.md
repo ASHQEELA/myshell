@@ -165,14 +165,17 @@ Type `sim` to open a small packet tracer. Build a network, configure it with Cis
 
 ![Network simulator](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/sim.png)
 
-- Map: `a` adds a PC, switch or router. `l` links two devices, `u` removes a link, `m` moves, `x` deletes, `r` renames.
+- Map: `a` adds a PC, switch, router or server (`v` adds a server). Each kind has its own icon: a monitor for a PC, a port box for a switch, a rack for a server and a box with arrows for a router. Routers show DHCP and ACL flags. `l` links two devices, `u` removes a link, `m` moves, `x` deletes, `r` renames.
 - Enter opens a device. Routers and switches take `enable`, `configure terminal`, `interface gi0/0`, `ip address`, `no shutdown`, `ip route`, `vlan`, `switchport access vlan`, `show ip route` and more. `?` lists commands and Tab completes.
 - PCs take `ip 10.0.0.2/24 10.0.0.1`, `ipconfig`, `ping`, `tracert` and `arp -a`.
 - `p` pings from one device to another. `e` steps through every packet, with the link lit on the map.
 - `o` opens four example labs: basic, router, static routes and VLANs. `w` saves a map. Your work is kept in `~/.myshell/sim`.
 - DHCP: on a router use `ip dhcp excluded-address`, `ip dhcp pool NAME`, `network` and `default-router`. On a PC run `ip dhcp`. `show ip dhcp binding` lists the leases.
 - Access lists: numbered (`access-list 100 deny icmp host 192.168.1.10 host 10.0.0.10`) or named (`ip access-list extended NAME`), applied with `ip access-group NAME in|out`. A denied ping shows `U`. `show access-lists` counts matches. The lists use `ip` and `icmp` only.
-- Six labs: basic, router, static routes, VLANs, DHCP and access lists.
+- Server: `dhcp pool 192.168.10.0/24 192.168.10.1 20` turns a server into a DHCP server. `show dhcp` lists leases, `dhcp off` stops it.
+- Seven labs: basic, router, static routes, VLANs, DHCP, access lists and a DHCP server on the LAN.
+
+![Device icons](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/sim-icons.png)
 - The simulator learns MAC addresses, answers ARP, drops the first ping packet on an ARP miss like IOS does, routes by longest prefix, counts TTL and sends ICMP errors.
 
 ## Process panel

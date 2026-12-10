@@ -5,13 +5,13 @@ import type { KeyEvent } from '../keys.js';
 import type { Palette } from '../theme.js';
 import { fitRow, truncate, type Row, type Seg } from '../text.js';
 import { Cli } from '../sim/cli.js';
-import { Sim, shortIface, type Device, type SimEvent } from '../sim/engine.js';
+import { Sim, isHost, shortIface, type Device, type SimEvent } from '../sim/engine.js';
 import { EXAMPLES } from '../sim/examples.js';
 import { fmtIp, maskLen } from '../sim/net.js';
 import { errorText, type App, type AppHost } from './base.js';
 
 const CW = 16; // a grid cell is 16 columns wide and 5 rows high
-const CH = 5;
+const CH = 6;
 const BOX = 12;
 
 interface Cell { ch: string; c: string; bg?: string; b?: boolean }
@@ -216,11 +216,11 @@ export class NetSimApp implements App {
   private startAdd(): void {
     if (this.current()) { this.say('That cell is taken. Move to an empty one.', 'warn'); return; }
     this.pending = { kind: 'add' };
-    this.say('Add: p PC, s switch, r router. Esc cancels.', 'warn');
+    this.say('Add: p PC, s switch, r router, v server. Esc cancels.', 'warn');
   }
 
   private addKey(input: string): void {
-    const kind = input === 'p' ? 'pc' : input === 's' ? 'switch' : input === 'r' ? 'router' : null;
+    const kind = input === 'p' ? 'pc' : input === 's' ? 'switch' : input === 'r' ? 'router' : input === 'v' ? 'server' : null;
     if (!kind) return;
     this.pending = null;
     if (this.current()) { this.say('That cell is taken.', 'warn'); return; }
@@ -245,7 +245,7 @@ export class NetSimApp implements App {
   private doPing(a: string, b: string): void {
     const src = this.sim.dev(a) as Device, dst = this.sim.dev(b) as Device;
     const target = dst.ifaces.find((i) => i.ip);
-    if (src.kind === 'switch') { this.say('A switch has no address to ping from. Pick a PC or router.', 'warn'); return; }
+    if (src.kind === 'switch') { this.say('A switch has no address to ping from. Pick a PC, server or router.', 'warn'); return; }
     if (!target) { this.say(`${dst.name} has no IP address yet.`, 'warn'); return; }
     const r = this.sim.ping(a, target.ip, 4);
     this.say(`${src.name} to ${dst.name} (${fmtIp(target.ip)}): ${r.marks}  ${r.received} of ${r.sent} replied. Press e to step through the packets.`, r.received ? 'ok' : 'bad');
@@ -364,17 +364,21 @@ export class NetSimApp implements App {
       const here = d.x === this.cursor.x && d.y === this.cursor.y;
       const involved = cur && (cur.dev === d.id || cur.from?.dev === d.id || cur.to?.dev === d.id);
       const border = involved ? p.warn : here ? p.accent : this.pending && 'from' in this.pending && this.pending.from === d.id ? p.success : p.border;
-      const tag = d.kind === 'pc' ? 'PC' : d.kind === 'switch' ? 'SW' : 'RT';
-      const tagColor = d.kind === 'pc' ? p.text : d.kind === 'switch' ? p.info : p.warn;
       const back = here ? p.selectBg : bg;
-      put(x, y, '┌', border, here); text(x + 1, y, '[', border); text(x + 2, y, tag, tagColor, true); text(x + 4, y, ']', border);
-      for (let i = 5; i < BOX - 1; i++) put(x + i, y, '─', border);
-      put(x + BOX - 1, y, '┐', border);
-      put(x, y + 1, '│', border); text(x + 1, y + 1, ' ' + d.name.slice(0, BOX - 3).padEnd(BOX - 3) + ' ', here ? p.text : p.text, here, back); put(x + BOX - 1, y + 1, '│', border);
-      put(x, y + 2, '└', border); for (let i = 1; i < BOX - 1; i++) put(x + i, y + 2, '─', border); put(x + BOX - 1, y + 2, '┘', border);
+      const art = icon(d);
+      const glyph = d.kind === 'pc' ? p.text : d.kind === 'switch' ? p.info : d.kind === 'server' ? p.success : p.warn;
+      art.forEach((line, r) => {
+        let k = 0;
+        for (const ch of line) {
+          const frame = '╭╮╰╯─│┌┐└┘├┤╔╗╚╝═║┬';
+          const inName = r === 1 && k >= 2 && k < 11;
+          put(x + k, y + r, ch, inName ? p.text : frame.includes(ch) ? border : glyph, inName ? here : false, inName ? back : undefined);
+          k++;
+        }
+      });
       const first = d.ifaces.find((i) => i.ip);
       const label = d.kind === 'switch' ? `${Object.keys(d.vlans).length} vlan${Object.keys(d.vlans).length > 1 ? 's' : ''}` : first ? `${fmtIp(first.ip)}/${maskLen(first.mask)}` : 'no address';
-      text(x - 1, y + 3, label.slice(0, CW - 1), p.muted);
+      text(x - 1, y + 4, label.slice(0, CW - 1), p.muted);
     }
 
     // the cursor on an empty cell
@@ -406,7 +410,7 @@ export class NetSimApp implements App {
       const up = this.sim.linkUp(i);
       segs.push({ t: `${shortIface(i.name)}`, c: up ? p.success : p.error, bg }, { t: `${i.ip ? ' ' + fmtIp(i.ip) : ''}${d.kind === 'switch' && i.vlan !== 1 ? ' v' + i.vlan : ''}  `, c: p.muted, bg });
     }
-    if (d.kind === 'pc' && d.gateway) segs.push({ t: `gw ${fmtIp(d.gateway)}`, c: p.muted, bg });
+    if (isHost(d.kind) && d.gateway) segs.push({ t: `gw ${fmtIp(d.gateway)}`, c: p.muted, bg });
     return segs;
   }
 
@@ -471,7 +475,7 @@ export class NetSimApp implements App {
     const all = [...s.lines];
     const end = Math.max(0, all.length - s.scroll);
     const view = all.slice(Math.max(0, end - room + 1), end);
-    const rows: Row[] = [[{ t: ` ${d.name}`, c: p.accent, bg, b: true }, { t: `  ${d.kind === 'pc' ? 'Command prompt' : 'Command line'}   Esc goes back to the map`, c: p.muted, bg }]];
+    const rows: Row[] = [[{ t: ` ${d.name}`, c: p.accent, bg, b: true }, { t: `  ${isHost(d.kind) ? 'Command prompt' : 'Command line'}   Esc goes back to the map`, c: p.muted, bg }]];
     for (const l of view) {
       const c = l.startsWith('%LINK') || l.startsWith('%LINEPROTO') ? p.warn : l.startsWith('% ') ? p.error : /^[^\s]+[>#)]/.test(l) || l.startsWith('C:\\>') ? p.accent : p.text;
       rows.push(fitRow([{ t: ' ' + l, c, bg }], width, { t: '', bg }));
@@ -483,11 +487,26 @@ export class NetSimApp implements App {
   }
 }
 
+/** Four rows of twelve cells. A monitor for a PC, a rack for a server, a flat box with ports for a switch and a box with crossing arrows for a router. */
+export function icon(d: Device): string[] {
+  const n = d.name.slice(0, 9).padEnd(9);
+  const name = `│ ${n}│`;
+  if (d.kind === 'pc') return ['╭──────────╮', name, '╰────┬┬────╯', '   ━━━━━━   '];
+  if (d.kind === 'switch') return ['╔══════════╗', `║ ${n}║`, '║ • • • • •║', '╚══════════╝'];
+  if (d.kind === 'server') {
+    const bay = (d.pools ?? []).length ? '[ DHCP  ]' : '[=======]';
+    return ['┌──────────┐', name, '├[=======]•┤', `└${bay}•┘`];
+  }
+  const flags = [(d.pools ?? []).length ? 'DHCP' : '', d.ifaces.some((i) => i.aclIn || i.aclOut) ? 'ACL' : ''].filter(Boolean).join(' ');
+  const base = flags ? `╰${(' ' + flags + ' ').padEnd(10, '─')}╯` : '╰──────────╯';
+  return ['╭──────────╮', name, '│ ←──┼──→  │', base];
+}
+
 const HELP = [
   'Build a network on the map, then open a device to configure it.',
   '',
   'Map keys',
-  'a add device   Enter open device   l link   u unlink',
+  'a add device (p PC, s switch, r router, v server)   Enter open device   l link   u unlink',
   'p ping from a device to another   m move   x delete   r rename',
   'e step through the packets of the last ping or traceroute',
   'o open a lab or a saved map   w save   n new empty map   g goal',
@@ -531,7 +550,7 @@ export function linkPath(a: { x: number; y: number }, b: { x: number; y: number 
   const [u, l] = a.y < b.y ? [a, b] : [b, a];
   const ux = u.x + mid, lx = l.x + mid;
   const bus = l.y - 1;
-  const top = u.y + 4;
+  const top = u.y + 5;
   if (ux === lx) {
     for (let y = top; y <= bus; y++) cells.push({ x: ux, y, ch: '│' });
     return { cells };

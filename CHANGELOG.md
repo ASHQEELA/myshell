@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.17.1
+
+Simulator icons
+- Sim: every device has its own icon. PC is a monitor, switch is a port box, server is a rack, router is a box with arrows.
+- Sim: new Server device (`v`). It answers DHCP with `dhcp pool`, `dhcp off` and `show dhcp`.
+- Sim: router icons show DHCP and ACL flags.
+- Sim: seventh lab, a DHCP server on the LAN.
+
 ## 0.17.0
 
 Simulator and processes
