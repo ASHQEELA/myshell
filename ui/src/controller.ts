@@ -19,6 +19,7 @@ import { NetSimApp } from './apps/netsim.js';
 import { DbApp } from './apps/dbview.js';
 import { resolvePath } from './apps/base.js';
 import { TasksApp } from './apps/tasks.js';
+import { DockerApp } from './apps/docker.js';
 import { PlayApp } from './apps/play.js';
 import { CalcApp } from './apps/calc.js';
 import { TimerApp } from './apps/timer.js';
@@ -613,6 +614,7 @@ export class Controller {
     else if (kind === 'sim') this.app = new NetSimApp(host);
     else if (kind === 'db') this.app = new DbApp(host, args[0] ? resolvePath(host.cwd(), args[0]) : '');
     else if (kind === 'tasks') this.app = new TasksApp(host);
+    else if (kind === 'docker') this.app = new DockerApp(host);
     else if (kind === 'live') {
       if (args[0] === 'tail') this.app = new LiveApp(host, 'tail', args[1] ?? '');
       else { const o = parseInterval(args.slice(1)); this.app = new LiveApp(host, 'watch', o.rest.join(' '), o.secs); }
@@ -910,7 +912,7 @@ export function commonPrefix(items: string[]): string {
   return prefix;
 }
 
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim', db: 'db', tasks: 'tasks' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim', db: 'db', tasks: 'tasks', docker: 'docker', dockerui: 'docker' };
 
 /** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc`, `timer` and `disk` open a program. A pipe or a list means a normal command. */
 export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
@@ -925,10 +927,10 @@ export function parseAppLine(line: string): { kind: AppKind; args: string[] } | 
     }
     return parseInterval(words).rest.length ? { kind: 'live', args: ['watch', ...words] } : null;
   }
-  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui|sim|netsim|db|tasks)(?:\s+(.*))?$/.exec(line.trim());
+  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui|sim|netsim|db|tasks|docker|dockerui)(?:\s+(.*))?$/.exec(line.trim());
   if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
   const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui' || m[1] === 'sim' || m[1] === 'netsim' || m[1] === 'tasks') && args.length) return null;
+  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui' || m[1] === 'sim' || m[1] === 'netsim' || m[1] === 'tasks' || m[1] === 'docker' || m[1] === 'dockerui') && args.length) return null;
   if (m[1] === 'db' && args.length !== 1) return null; // db FILE opens the browser. db with a query prints a table // mail send and friends run as commands
   return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

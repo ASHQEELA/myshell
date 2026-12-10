@@ -9,7 +9,7 @@ from . import compat, history
 from .coreutils import PORTABLE
 from . import procs, sched, textedit
 from . import plugins
-from . import apps, archive, dbtool, diskuse, follow, jump, nettools, replace, snippets, sshhosts, taskrun
+from . import apps, archive, dbtool, diskuse, dotenv, follow, jump, nettools, replace, selfupdate, snippets, sshhosts, taskrun
 from .more_builtins import EXTRA_BUILTINS, unescape
 from .errors import BreakLoop, ContinueLoop, ReturnFromFunction, ShellError, ShellExit
 from .state import ShellState
@@ -513,6 +513,6 @@ def builtin_tui(state: ShellState, args: List[str], stdout: TextIO, stderr: Text
 
 BUILTINS["tui"] = builtin_tui
 BUILTINS.update(EXTRA_BUILTINS)
-for _mod in (procs, sched, textedit, plugins, apps, nettools, diskuse, jump, follow, sshhosts, dbtool, taskrun, snippets, archive, replace):
+for _mod in (procs, sched, textedit, plugins, apps, nettools, diskuse, jump, follow, sshhosts, dbtool, taskrun, snippets, archive, replace, dotenv, selfupdate):
     BUILTINS.update(_mod.BUILTINS)
     PORTABLE.update(getattr(_mod, "PORTABLE", {}))

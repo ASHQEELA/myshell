@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.16.0
+
+Docker, dotenv and update
+- New `docker` panel: containers and images, start, stop, restart, remove, logs. Refreshes every 3 seconds.
+- New `dotenv`: list, get, load, unload and check `.env` files. Secrets stay hidden until `--show`.
+- New `update`: checks PyPI and prints, or runs with `--run`, the upgrade command for uv tool, pipx or pip.
+
 ## 0.15.0
 
 Snippets, archives and replace

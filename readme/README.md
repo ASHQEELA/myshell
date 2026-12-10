@@ -172,6 +172,32 @@ Type `sim` to open a small packet tracer. Build a network, configure it with Cis
 - `o` opens four example labs: basic, router, static routes and VLANs. `w` saves a map. Your work is kept in `~/.myshell/sim`.
 - The simulator learns MAC addresses, answers ARP, drops the first ping packet on an ARP miss like IOS does, routes by longest prefix, counts TTL and sends ICMP errors.
 
+## Docker panel
+
+Type `docker` with no words to open a panel for containers and images. Docker with words, such as `docker ps`, runs the normal command.
+
+![Docker panel](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/docker.png)
+
+- Tab switches between Containers and Images. The list refreshes every 3 seconds.
+- `s` starts, `x` stops, `t` restarts, `d` removes after a question. Enter shows the logs and `End` follows the newest line.
+- If Docker is missing or not running, the panel says so in one line.
+
+## dotenv and update
+
+```
+dotenv                   list the keys of .env. Secret values are hidden
+dotenv --show            show every value
+dotenv get KEY           print one value
+dotenv load              export every key into this shell. dotenv unload removes them
+dotenv check             compare with .env.example and list missing, empty and extra keys
+
+update                   check PyPI and print the command that upgrades this install
+update --run             run it
+```
+
+- Keys with KEY, TOKEN, SECRET, PASSWORD, PASS, PRIVATE, CREDENTIAL or AUTH in the name count as secrets.
+- `update` finds out if you installed with uv tool, pipx or pip and prints the matching command.
+
 ## Snippets, archives and replace
 
 Three plain commands that work the same on every system.
@@ -321,7 +347,7 @@ net wait localhost 5432   wait until a port opens (-t SECONDS)
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.15.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.16.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |
