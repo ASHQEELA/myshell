@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Cli } from '../src/sim/cli.js';
 import { EXAMPLES } from '../src/sim/examples.js';
-import { Sim } from '../src/sim/engine.js';
+import { Sim, type Device } from '../src/sim/engine.js';
 import { fmtIp, isUsableHost, lenToMask, maskLen, parseAddrMask, parseIp } from '../src/sim/net.js';
 
 const ex = (id: string) => (EXAMPLES.find((e) => e.id === id) as (typeof EXAMPLES)[number]).build();
@@ -192,5 +192,93 @@ describe('cli', () => {
     c.exec('exit'); c.exec('vlan 30'); c.exec('name Sales');
     expect(sw.vlans[30]).toBe('Sales');
     expect(c.prompt()).toBe('Switch0(config-vlan)#');
+  });
+});
+
+describe('DHCP and access lists', () => {
+  const run = (c: Cli, ...lines: string[]): string[] => lines.flatMap((l) => c.exec(l).lines);
+
+  it('hands out addresses from a pool and skips excluded ones', () => {
+    const s = EXAMPLES.find((e) => e.id === 'dhcp')!.build();
+    const r = s.devices.find((d) => d.kind === 'router')!;
+    const rc = new Cli(s, r.id);
+    run(rc, 'enable', 'configure terminal', 'interface gi0/0', 'ip address 192.168.10.1 255.255.255.0', 'no shutdown', 'exit',
+      'ip dhcp excluded-address 192.168.10.1 192.168.10.9', 'ip dhcp pool LAN', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.1', 'end');
+    const pcs = s.devices.filter((d) => d.kind === 'pc');
+    const out = pcs.map((p) => new Cli(s, p.id).exec('ip dhcp').lines.join('\n'));
+    expect(out[0]).toContain('DHCP request successful');
+    expect(out[0]).toContain('192.168.10.10');
+    expect(pcs.map((p) => fmtIp(p.ifaces[0]!.ip))).toEqual(['192.168.10.10', '192.168.10.11', '192.168.10.12']);
+    expect(pcs[0]!.gateway).toBe(parseIp('192.168.10.1'));
+    expect(run(rc, 'show ip dhcp binding').join('\n')).toContain('192.168.10.12');
+    expect(s.ping(pcs[0]!.id, pcs[1]!.ifaces[0]!.ip).marks).toBe('.!!!');
+    expect(s.ping(pcs[0]!.id, parseIp('192.168.10.1')!).received).toBeGreaterThan(0);
+    // asking again returns the same address
+    expect(new Cli(s, pcs[1]!.id).exec('ipconfig /renew').lines.join('\n')).toContain('192.168.10.11');
+  });
+
+  it('says so when no server answers or the pool is full', () => {
+    const s = EXAMPLES.find((e) => e.id === 'dhcp')!.build();
+    const pcs = s.devices.filter((d) => d.kind === 'pc');
+    expect(new Cli(s, pcs[0]!.id).exec('ip dhcp').lines[0]).toContain('failed');
+    const r = s.devices.find((d) => d.kind === 'router')!;
+    run(new Cli(s, r.id), 'enable', 'configure terminal', 'interface gi0/0', 'ip address 192.168.10.1 255.255.255.252', 'no shutdown', 'exit', 'ip dhcp pool P', 'network 192.168.10.0 255.255.255.252', 'end');
+    expect(new Cli(s, pcs[0]!.id).exec('ip dhcp').lines[0]).toContain('successful');
+    expect(new Cli(s, pcs[1]!.id).exec('ip dhcp').lines[0]).toContain('failed');
+  });
+
+  it('blocks one PC with an extended list and counts matches', () => {
+    const s = EXAMPLES.find((e) => e.id === 'acl')!.build();
+    const pcs = s.devices.filter((d) => d.kind === 'pc');
+    const [a, b, srv] = pcs as [Device, Device, Device];
+    const dst = srv.ifaces[0]!.ip;
+    expect(s.ping(a.id, dst).received).toBeGreaterThan(0);
+    const r = s.devices.find((d) => d.kind === 'router')!;
+    const rc = new Cli(s, r.id);
+    const out = run(rc, 'enable', 'configure terminal', 'access-list 100 deny icmp host 192.168.1.10 host 10.0.0.10', 'access-list 100 permit ip any any', 'interface gi0/0', 'ip access-group 100 in', 'end');
+    expect(out.filter((l) => l.startsWith('%'))).toEqual([]);
+    const blocked = s.ping(a.id, dst);
+    expect(blocked.received).toBe(0);
+    expect(blocked.marks).toMatch(/U/);
+    expect(s.events.some((e) => e.kind === 'drop' && e.text.includes('access list 100 denied'))).toBe(true);
+    expect(s.ping(b.id, dst).received).toBeGreaterThan(0);
+    const shown = run(rc, 'show access-lists').join('\n');
+    expect(shown).toContain('Extended IP access list 100');
+    expect(shown).toMatch(/10 deny icmp host 192\.168\.1\.10 host 10\.0\.0\.10 \(\d+ match/);
+    expect(run(rc, 'show running-config').join('\n')).toContain('ip access-group 100 in');
+    run(rc, 'configure terminal', 'no access-list 100', 'end');
+    expect(s.ping(a.id, dst).received).toBeGreaterThan(0);
+  });
+
+  it('supports named standard lists on the way out, and bad input', () => {
+    const s = EXAMPLES.find((e) => e.id === 'acl')!.build();
+    const [a, b, srv] = s.devices.filter((d) => d.kind === 'pc') as [Device, Device, Device];
+    const r = s.devices.find((d) => d.kind === 'router')!;
+    const rc = new Cli(s, r.id);
+    run(rc, 'enable', 'configure terminal', 'ip access-list standard NOA');
+    expect(rc.prompt()).toContain('(config-std-nacl)#');
+    run(rc, 'deny host 192.168.1.10', 'permit any', 'exit', 'interface gi0/1', 'ip access-group NOA out', 'end');
+    expect(s.ping(a.id, srv.ifaces[0]!.ip).received).toBe(0);
+    expect(s.ping(b.id, srv.ifaces[0]!.ip).received).toBeGreaterThan(0);
+    run(rc, 'configure terminal');
+    expect(run(rc, 'access-list 5 deny tcp any any')[0]).toContain('%');
+    expect(run(rc, 'access-list 100 permit tcp any any')[0]).toContain('only sends ICMP');
+    expect(run(rc, 'access-list 500 permit ip any any')[0]).toContain('1 to 99');
+    expect(run(rc, 'ip access-list extended NOA')[0]).toContain('another type');
+    expect(run(rc, 'access-list 100 permit ip any')[0]).toContain('%');
+    expect(run(rc, 'end', 'show access-lists').join('\n')).toContain('Standard IP access list NOA');
+  });
+
+  it('keeps ACLs and pools when saved and loaded', () => {
+    const s = EXAMPLES.find((e) => e.id === 'acl')!.build();
+    const r = s.devices.find((d) => d.kind === 'router')!;
+    run(new Cli(s, r.id), 'enable', 'configure terminal', 'access-list 10 permit any', 'ip dhcp pool X', 'network 10.9.0.0 255.255.255.0', 'end');
+    const back = Sim.fromJSON(JSON.parse(JSON.stringify(s.toJSON())));
+    const r2 = back.devices.find((d) => d.kind === 'router')!;
+    expect(Object.keys(r2.acls!)).toEqual(['10']);
+    expect(r2.pools![0]!.name).toBe('X');
+    const old = JSON.parse(JSON.stringify(s.toJSON()));
+    for (const d of old.devices) { delete d.acls; delete d.pools; delete d.excluded; delete d.leases; }
+    expect(Sim.fromJSON(old).devices[0]!.pools).toEqual([]);
   });
 });

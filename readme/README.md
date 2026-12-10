@@ -170,7 +170,19 @@ Type `sim` to open a small packet tracer. Build a network, configure it with Cis
 - PCs take `ip 10.0.0.2/24 10.0.0.1`, `ipconfig`, `ping`, `tracert` and `arp -a`.
 - `p` pings from one device to another. `e` steps through every packet, with the link lit on the map.
 - `o` opens four example labs: basic, router, static routes and VLANs. `w` saves a map. Your work is kept in `~/.myshell/sim`.
+- DHCP: on a router use `ip dhcp excluded-address`, `ip dhcp pool NAME`, `network` and `default-router`. On a PC run `ip dhcp`. `show ip dhcp binding` lists the leases.
+- Access lists: numbered (`access-list 100 deny icmp host 192.168.1.10 host 10.0.0.10`) or named (`ip access-list extended NAME`), applied with `ip access-group NAME in|out`. A denied ping shows `U`. `show access-lists` counts matches. The lists use `ip` and `icmp` only.
+- Six labs: basic, router, static routes, VLANs, DHCP and access lists.
 - The simulator learns MAC addresses, answers ARP, drops the first ping packet on an ARP miss like IOS does, routes by longest prefix, counts TTL and sends ICMP errors.
+
+## Process panel
+
+Press Ctrl+P for the process panel. It now has a CPU and memory graph at the top and a filter.
+
+![Process panel](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/procs.png)
+
+- `/` filters by name or pid. Enter keeps the filter. Esc clears it.
+- `s` changes the sort, `x` stops and `X` force kills, each after a question.
 
 ## Docker panel
 
@@ -347,7 +359,7 @@ net wait localhost 5432   wait until a port opens (-t SECONDS)
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.16.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.17.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

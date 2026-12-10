@@ -141,15 +141,25 @@ export function fileRows(s: State, p: Palette, width: number, height: number, fo
   });
 }
 
+/** Rows above the process list: the graph, the filter line and the column heads. */
+export const procTopRows = (height: number, filter: boolean): number => (height >= 9 ? 2 : 0) + (filter ? 1 : 0) + 1;
+
 export function procRows(s: State, c: Controller, p: Palette, width: number, height: number, focused: boolean): Row[] {
   const bg = p.panelBg;
   const list = c.sortedProcs();
-  const { index, hasCpu, sort, jobs } = s.procs;
+  const { index, hasCpu, sort, jobs, filter, typing } = s.procs;
   const nameW = Math.max(4, width - 6 - 6 - 8 - 3);
   const head: Row = [{ t: pad('PID', 6) + ' ' + pad('NAME', nameW) + ' ' + pad('CPU', 5) + ' MEM', c: p.muted, bg, b: true }];
-  const rows: Row[] = [head];
+  const rows: Row[] = [];
+  if (height >= 9) {
+    const bar = (hist: number[], now: number | null): string => (hist.length && now !== null ? hist.slice(-Math.max(4, width - 12)).map((v) => BARS[Math.max(0, Math.min(7, Math.floor(v / 12.5)))]).join('') : '');
+    rows.push([{ t: 'cpu ', c: p.muted, bg }, { t: pad(bar(s.sys.cpu, s.sys.cpu[s.sys.cpu.length - 1] ?? null), Math.max(4, width - 12)), c: p.success, bg }, { t: s.sys.cpu.length ? ` ${Math.round(s.sys.cpu[s.sys.cpu.length - 1] as number)}%`.padStart(5) : '', c: p.text, bg }]);
+    rows.push([{ t: 'mem ', c: p.muted, bg }, { t: pad(bar(s.sys.memHist, s.sys.mem), Math.max(4, width - 12)), c: p.info, bg }, { t: s.sys.mem === null ? '' : ` ${Math.round(s.sys.mem)}%`.padStart(5), c: p.text, bg }]);
+  }
+  if (typing || filter) rows.push([{ t: ` Filter: ${filter}${typing ? '▏' : ''}`, c: typing ? p.accent : p.warn, bg, b: true }, { t: `  ${list.length} found`, c: p.muted, bg }]);
+  rows.push(head);
   const jobRows = jobs.slice(0, 2).map((j): Row => [{ t: truncate(j, width), c: p.warn, bg }]);
-  const room = Math.max(1, height - 1 - jobRows.length);
+  const room = Math.max(1, height - rows.length - jobRows.length);
   const top = Math.max(0, Math.min(index - Math.floor(room / 2), list.length - room));
   list.slice(top, top + room).forEach((q, i) => {
     const sel = top + i === index;

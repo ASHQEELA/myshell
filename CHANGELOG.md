@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.17.0
+
+Simulator and processes
+- Sim: DHCP. A router serves pools with excluded addresses. A PC asks with `ip dhcp` or `ipconfig /renew`. `show ip dhcp binding`.
+- Sim: access lists, numbered and named, standard and extended, with `ip access-group in` and `out`. Denied pings show `U`. `show access-lists` counts matches.
+- Sim: two new labs for DHCP and access lists. Older saved maps still open.
+- Process panel: CPU and memory graph, and a filter with `/`.
+
 ## 0.16.0
 
 Docker, dotenv and update

@@ -12,7 +12,15 @@ export interface Iface {
   vlan: number; // access VLAN. Used on switches
   desc: string;
   peer: { dev: string; iface: string } | null;
+  aclIn?: string; // name of the access list checked on arrival
+  aclOut?: string; // name of the access list checked on departure
+  dhcp?: boolean; // a PC address that came from DHCP
 }
+export interface AclSpec { ip: number; wild: number }
+export interface AclRule { action: 'permit' | 'deny'; proto: 'ip' | 'icmp'; src: AclSpec; dst: AclSpec; hits: number }
+export interface Acl { kind: 'standard' | 'extended'; rules: AclRule[] }
+export interface DhcpPool { name: string; net: number; mask: number; gateway: number; dns: number }
+export interface Lease { mac: string; ip: number; pool: string }
 export interface Route { net: number; mask: number; via: number }
 export interface Device {
   id: string;
@@ -26,6 +34,10 @@ export interface Device {
   vlans: Record<number, string>;
   arp: Record<string, { mac: string; iface: string }>;
   macTable: Array<{ mac: string; vlan: number; iface: string }>;
+  acls?: Record<string, Acl>;
+  pools?: DhcpPool[];
+  excluded?: Array<{ from: number; to: number }>;
+  leases?: Lease[];
 }
 
 export interface Frame {
@@ -33,6 +45,7 @@ export interface Frame {
   dst: string;
   vlan: number;
   arp?: { op: 'request' | 'reply'; sha: string; spa: number; tha: string; tpa: number };
+  dhcp?: { op: 'discover' | 'offer'; mac: string; ip?: number; mask?: number; gw?: number };
   ip?: { src: number; dst: number; ttl: number; icmp: { type: 'echo' | 'reply' | 'ttl' | 'unreach'; id: number; seq: number } };
 }
 
@@ -88,7 +101,7 @@ export class Sim {
     let nm = name;
     if (!nm) { do { nm = `${label}${this.nameCount[kind]++}`; } while (this.byName(nm)); }
     const d: Device = {
-      id: `d${this.nextId++}`, kind, name: nm, x, y, gateway: 0, routes: [], vlans: kind === 'switch' ? { 1: 'default' } : {}, arp: {}, macTable: [],
+      id: `d${this.nextId++}`, kind, name: nm, x, y, gateway: 0, routes: [], vlans: kind === 'switch' ? { 1: 'default' } : {}, arp: {}, macTable: [], acls: {}, pools: [], excluded: [], leases: [],
       ifaces: portNames(kind).map((p) => ({ name: p, mac: this.newMac(), ip: 0, mask: 0, shut: kind === 'router', vlan: 1, desc: '', peer: null })),
     };
     this.devices.push(d);
@@ -157,6 +170,7 @@ export class Sim {
   }
 
   private describe(f: Frame): string {
+    if (f.dhcp) return f.dhcp.op === 'discover' ? 'DHCP discover (broadcast)' : `DHCP offer ${fmtIp(f.dhcp.ip ?? 0)}`;
     if (f.arp) return f.arp.op === 'request' ? `ARP who has ${fmtIp(f.arp.tpa)}? Tell ${fmtIp(f.arp.spa)}` : `ARP ${fmtIp(f.arp.spa)} is at ${f.arp.sha}`;
     const ip = f.ip;
     if (!ip) return 'frame';
@@ -261,6 +275,7 @@ export class Sim {
 
   private hostRx(d: Device, i: Iface, f: Frame): void {
     if (f.dst !== i.mac && f.dst !== BCAST) return; // not for this port
+    if (f.dhcp) { this.dhcpRx(d, i, f); return; }
     if (!i.ip) return;
     if (f.arp) {
       const a = f.arp;
@@ -277,6 +292,11 @@ export class Sim {
     }
     const ip = f.ip;
     if (!ip) return;
+    if (d.kind === 'router' && i.aclIn && !this.aclAllows(d, i.aclIn, ip)) {
+      this.log(d, `${d.name}: access list ${i.aclIn} denied ${fmtIp(ip.src)} to ${fmtIp(ip.dst)} on ${shortIface(i.name)} (in).`, 'drop');
+      this.prohibit(d, i, ip);
+      return;
+    }
     if (this.ownIps(d).includes(ip.dst)) {
       const c = ip.icmp;
       if (c.type === 'echo') {
@@ -300,8 +320,73 @@ export class Sim {
       this.sendIp(d, { src: i.ip, dst: ip.src, ttl: 255, icmp: { type: 'unreach', id: ip.icmp.id, seq: ip.icmp.seq } });
       return;
     }
+    if (r.iface.aclOut && !this.aclAllows(d, r.iface.aclOut, ip)) {
+      this.log(d, `${d.name}: access list ${r.iface.aclOut} denied ${fmtIp(ip.src)} to ${fmtIp(ip.dst)} on ${shortIface(r.iface.name)} (out).`, 'drop');
+      this.prohibit(d, i, ip);
+      return;
+    }
     this.log(d, `${d.name}: routing to ${fmtIp(ip.dst)} through ${shortIface(r.iface.name)}.`, 'info');
     this.sendIp(d, { ...ip, ttl: ip.ttl - 1, icmp: { ...ip.icmp } });
+  }
+
+  // ---- access lists
+  aclAllows(d: Device, name: string, ip: NonNullable<Frame['ip']>): boolean {
+    const acl = d.acls?.[name];
+    if (!acl) return true; // IOS lets everything through when the list does not exist
+    const hit = (spec: AclSpec, addr: number): boolean => (((addr ^ spec.ip) & ~spec.wild) >>> 0) === 0;
+    for (const r of acl.rules) {
+      if (r.proto === 'icmp' && !ip.icmp) continue;
+      if (hit(r.src, ip.src) && hit(r.dst, ip.dst)) { r.hits++; return r.action === 'permit'; }
+    }
+    return false; // the implicit deny at the end of every list
+  }
+
+  /** IOS answers a denied echo with "administratively prohibited", so the sender sees U. */
+  private prohibit(d: Device, i: Iface, ip: NonNullable<Frame['ip']>): void {
+    if (ip.icmp.type !== 'echo') return;
+    this.sendIp(d, { src: i.ip, dst: ip.src, ttl: 255, icmp: { type: 'unreach', id: ip.icmp.id, seq: ip.icmp.seq } });
+  }
+
+  // ---- DHCP
+  private dhcpRx(d: Device, i: Iface, f: Frame): void {
+    const m = f.dhcp as NonNullable<Frame['dhcp']>;
+    if (d.kind === 'router' && m.op === 'discover') {
+      if (!i.ip || i.shut) return;
+      const pool = (d.pools ?? []).find((p) => p.net !== 0 && netOf(i.ip, p.mask) === p.net);
+      if (!pool) { this.log(d, `${d.name}: DHCP request on ${shortIface(i.name)}, but no pool matches this network.`, 'drop'); return; }
+      d.leases ??= [];
+      let lease = d.leases.find((l) => l.mac === m.mac && l.pool === pool.name);
+      if (!lease) {
+        const last = (pool.net | ~pool.mask) >>> 0;
+        const taken = new Set([...d.leases.map((l) => l.ip), ...d.ifaces.map((x) => x.ip)]);
+        let pick = 0;
+        for (let a = pool.net + 1; a < last; a++) {
+          if (taken.has(a) || (d.excluded ?? []).some((e) => a >= e.from && a <= e.to)) continue;
+          pick = a; break;
+        }
+        if (!pick) { this.log(d, `${d.name}: pool ${pool.name} has no free address. Request dropped.`, 'drop'); return; }
+        lease = { mac: m.mac, ip: pick, pool: pool.name };
+        d.leases.push(lease);
+      }
+      this.log(d, `${d.name}: DHCP discover from ${m.mac}. Offering ${fmtIp(lease.ip)} from pool ${pool.name}.`, 'info');
+      this.transmit(d, i, { src: i.mac, dst: m.mac, vlan: 1, dhcp: { op: 'offer', mac: m.mac, ip: lease.ip, mask: pool.mask, gw: pool.gateway } });
+    } else if (d.kind === 'pc' && m.op === 'offer' && m.mac === i.mac) {
+      i.ip = m.ip ?? 0; i.mask = m.mask ?? 0; d.gateway = m.gw ?? 0; i.dhcp = true; d.arp = {};
+      this.log(d, `${d.name}: DHCP offer accepted. Address ${fmtIp(i.ip)}, gateway ${m.gw ? fmtIp(m.gw) : 'none'}.`, 'info');
+    }
+  }
+
+  /** A PC asks for an address. Returns the address it ended up with, or 0. */
+  dhcpRequest(pcId: string): number {
+    const d = this.dev(pcId) as Device;
+    const i = d.ifaces[0] as Iface;
+    this.events = [];
+    i.ip = 0; i.mask = 0; d.gateway = 0; i.dhcp = false; d.arp = {};
+    this.frames = 0; this.storm = false;
+    this.log(d, `${d.name}: asking for an address with DHCP.`, 'info');
+    this.transmit(d, i, { src: i.mac, dst: BCAST, vlan: 1, dhcp: { op: 'discover', mac: i.mac } });
+    this.process();
+    return i.ip;
   }
 
   // ---- tools
@@ -363,7 +448,7 @@ export class Sim {
     const s = new Sim();
     const o = data as { macCounter?: number; nextId?: number; nameCount?: Record<Kind, number>; devices?: Device[] };
     if (!o || !Array.isArray(o.devices)) throw new Error('This is not a saved topology.');
-    s.devices = o.devices.map((d) => ({ ...d, arp: {}, macTable: [] }));
+    s.devices = o.devices.map((d) => ({ ...d, arp: {}, macTable: [], acls: d.acls ?? {}, pools: d.pools ?? [], excluded: d.excluded ?? [], leases: [] }));
     s.macCounter = o.macCounter ?? 1000;
     s.nextId = o.nextId ?? s.devices.length + 1;
     if (o.nameCount) s.nameCount = { ...s.nameCount, ...o.nameCount };

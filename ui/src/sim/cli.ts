@@ -1,7 +1,7 @@
-import { shortIface, type Device, type Iface, type Sim } from './engine.js';
+import { shortIface, type AclRule, type AclSpec, type Device, type DhcpPool, type Iface, type Sim } from './engine.js';
 import { fmtIp, isUsableHost, maskLen, netOf, parseAddrMask, parseIp } from './net.js';
 
-export type Mode = 'user' | 'priv' | 'config' | 'if' | 'vlan' | 'pc';
+export type Mode = 'user' | 'priv' | 'config' | 'if' | 'vlan' | 'pc' | 'dhcp' | 'acl';
 
 interface Cmd {
   pat: string[]; // a word, <arg> for one word, <*> for the rest of the line
@@ -20,6 +20,8 @@ export class Cli {
   mode: Mode;
   iface: Iface | null = null;
   vlan = 0;
+  pool: DhcpPool | null = null;
+  aclName = '';
   private notice: string[] = [];
 
   constructor(readonly sim: Sim, readonly devId: string) {
@@ -36,6 +38,8 @@ export class Cli {
       case 'priv': return `${n}#`;
       case 'config': return `${n}(config)#`;
       case 'if': return `${n}(config-if)#`;
+      case 'dhcp': return `${n}(dhcp-config)#`;
+      case 'acl': return `${n}(config-${this.dev.acls?.[this.aclName]?.kind === 'standard' ? 'std' : 'ext'}-nacl)#`;
       default: return `${n}(config-vlan)#`;
     }
   }
@@ -177,7 +181,16 @@ function runningConfig(d: Device): string[] {
     if (i.desc) o.push(` description ${i.desc}`);
     if (d.kind === 'switch' && i.vlan !== 1) o.push(' switchport mode access', ` switchport access vlan ${i.vlan}`);
     if (d.kind === 'router') o.push(i.ip ? ` ip address ${fmtIp(i.ip)} ${fmtIp(i.mask)}` : ' no ip address');
+    if (i.aclIn) o.push(` ip access-group ${i.aclIn} in`);
+    if (i.aclOut) o.push(` ip access-group ${i.aclOut} out`);
     if (i.shut) o.push(' shutdown');
+    o.push('!');
+  }
+  for (const e of d.excluded ?? []) o.push(e.from === e.to ? `ip dhcp excluded-address ${fmtIp(e.from)}` : `ip dhcp excluded-address ${fmtIp(e.from)} ${fmtIp(e.to)}`);
+  for (const p of d.pools ?? []) { o.push(`ip dhcp pool ${p.name}`); if (p.net) o.push(` network ${fmtIp(p.net)} ${fmtIp(p.mask)}`); if (p.gateway) o.push(` default-router ${fmtIp(p.gateway)}`); if (p.dns) o.push(` dns-server ${fmtIp(p.dns)}`); o.push('!'); }
+  for (const [name, a] of Object.entries(d.acls ?? {})) {
+    if (/^\d+$/.test(name)) for (const r of a.rules) o.push(`access-list ${name} ${ruleText(a.kind, r)}`);
+    else { o.push(`ip access-list ${a.kind} ${name}`); for (const r of a.rules) o.push(` ${ruleText(a.kind, r)}`); }
     o.push('!');
   }
   for (const r of d.routes) o.push(`ip route ${fmtIp(r.net)} ${fmtIp(r.mask)} ${fmtIp(r.via)}`);
@@ -268,6 +281,12 @@ function ipconfig(d: Device, full: boolean): string[] {
   return o;
 }
 
+function dhcpPc(c: Cli): string[] {
+  const ip = c.sim.dhcpRequest(c.devId);
+  if (!ip) return ['DHCP request failed. No server answered. Check the cable, the router port and the pool.', ...ipconfig(c.dev, false)];
+  return ['DHCP request successful.', ...ipconfig(c.dev, false)];
+}
+
 function setPcIp(c: Cli, a: string[]): string[] {
   const parts = a[0]?.split(/\s+/) ?? [];
   const first = parts[0] as string;
@@ -281,7 +300,7 @@ function setPcIp(c: Cli, a: string[]): string[] {
   let g = 0;
   if (gw) { const p = parseIp(gw); if (p === null) return ['The gateway is not a valid address.']; g = p; }
   const i = c.dev.ifaces[0] as Iface;
-  i.ip = r.ip; i.mask = r.mask; c.dev.gateway = g; c.dev.arp = {};
+  i.ip = r.ip; i.mask = r.mask; i.dhcp = false; c.dev.gateway = g; c.dev.arp = {};
   return [`Set ${c.dev.name}: ${fmtIp(r.ip)} ${fmtIp(r.mask)}${g ? ` gateway ${fmtIp(g)}` : ''}`];
 }
 
@@ -294,17 +313,105 @@ const routeArgs = (a: string[]): { net: number; mask: number; via: number } | nu
   return { net: netOf(n, m), mask: m, via: v };
 };
 
+
+// ---- access lists and DHCP helpers
+
+function readSpec(t: string[], at: number): { spec: AclSpec; next: number } | string {
+  const w = t[at];
+  if (w === undefined) return 'Incomplete command.';
+  if (w === 'any') return { spec: { ip: 0, wild: 0xffffffff }, next: at + 1 };
+  if (w === 'host') {
+    const a = parseIp(t[at + 1] ?? '');
+    return a === null ? 'host needs an address.' : { spec: { ip: a, wild: 0 }, next: at + 2 };
+  }
+  const a = parseIp(w);
+  if (a === null) return `${w} is not an address. Use any, host ADDRESS or ADDRESS WILDCARD.`;
+  const wild = t[at + 1] === undefined ? null : parseIp(t[at + 1] as string);
+  if (wild === null) return { spec: { ip: a, wild: 0 }, next: at + 1 };
+  return { spec: { ip: (a & ~wild) >>> 0, wild }, next: at + 2 };
+}
+
+/** Reads: permit|deny [icmp|ip] SOURCE [DESTINATION]. Standard lists take only a source. */
+function parseRule(kind: 'standard' | 'extended', t: string[]): AclRule | string {
+  const action = t[0];
+  if (action !== 'permit' && action !== 'deny') return 'Start with permit or deny.';
+  let at = 1;
+  let proto: 'ip' | 'icmp' = 'ip';
+  if (kind === 'extended') {
+    const p = t[at];
+    if (p === 'ip' || p === 'icmp') { proto = p; at++; }
+    else if (p === 'tcp' || p === 'udp') return 'This lite simulator only sends ICMP. Use ip or icmp.';
+    else return 'Use ip or icmp after permit or deny.';
+  }
+  const src = readSpec(t, at);
+  if (typeof src === 'string') return src;
+  let dst: AclSpec = { ip: 0, wild: 0xffffffff };
+  at = src.next;
+  if (kind === 'extended') {
+    const d = readSpec(t, at);
+    if (typeof d === 'string') return d;
+    dst = d.spec; at = d.next;
+  }
+  if (t[at] !== undefined) return `Unexpected word ${t[at]}.`;
+  return { action, proto, src: src.spec, dst, hits: 0 };
+}
+
+const specText = (s: AclSpec): string => (s.wild === 0xffffffff ? 'any' : s.wild === 0 ? `host ${fmtIp(s.ip)}` : `${fmtIp(s.ip)} ${fmtIp(s.wild)}`);
+const ruleText = (kind: 'standard' | 'extended', r: AclRule): string => (kind === 'standard' ? `${r.action} ${specText(r.src)}` : `${r.action} ${r.proto} ${specText(r.src)} ${specText(r.dst)}`);
+
+function addRule(c: Cli, name: string, words: string[]): string[] | void {
+  const acl = c.dev.acls?.[name];
+  if (!acl) return ['% No such access list.'];
+  const r = parseRule(acl.kind, words);
+  if (typeof r === 'string') return [`% ${r}`];
+  acl.rules.push(r);
+}
+
+function numberedAcl(c: Cli, text: string): string[] | void {
+  const t = text.split(/\s+/);
+  const n = Number(t[0]);
+  if (!Number.isInteger(n) || !((n >= 1 && n <= 99) || (n >= 100 && n <= 199))) return ['% Access list number must be 1 to 99 (standard) or 100 to 199 (extended).'];
+  const kind = n < 100 ? 'standard' : 'extended';
+  const d = c.dev;
+  d.acls ??= {};
+  const name = String(n);
+  const had = d.acls[name];
+  if (had && had.kind !== kind) return ['% That list already exists with another type.'];
+  const probe = parseRule(kind, t.slice(1));
+  if (typeof probe === 'string') return [`% ${probe}`];
+  if (!had) d.acls[name] = { kind, rules: [] };
+  (d.acls[name] as NonNullable<Device['acls']>[string]).rules.push(probe);
+}
+
+function showAcls(d: Device): string[] {
+  const o: string[] = [];
+  for (const [name, a] of Object.entries(d.acls ?? {})) {
+    o.push(`${a.kind === 'standard' ? 'Standard' : 'Extended'} IP access list ${name}`);
+    a.rules.forEach((r, k) => o.push(`    ${(k + 1) * 10} ${ruleText(a.kind, r)}${r.hits ? ` (${r.hits} match${r.hits === 1 ? '' : 'es'})` : ''}`));
+  }
+  return o.length ? o : ['No access lists are set.'];
+}
+
+function showDhcp(d: Device): string[] {
+  const o = ['Bindings from all pools', 'IP address       Client MAC       Pool'];
+  for (const l of d.leases ?? []) o.push(`${fmtIp(l.ip).padEnd(16)} ${l.mac}  ${l.pool}`);
+  if (!(d.leases ?? []).length) o.push('(none yet)');
+  return o;
+}
+
 // ---- the command table
 
 const COMMANDS: Cmd[] = [
   // PC
   { pat: ['ipconfig'], modes: ['pc'], help: 'show the address', run: (_a, c) => ipconfig(c.dev, false) },
   { pat: ['ipconfig', '/all'], modes: ['pc'], help: 'show everything', run: (_a, c) => ipconfig(c.dev, true) },
+  { pat: ['ip', 'dhcp'], modes: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
+  { pat: ['ipconfig', '/renew'], modes: ['pc'], help: 'ask a DHCP server for an address', run: (_a, c) => dhcpPc(c) },
   { pat: ['ip', '<*>'], modes: ['pc'], help: 'set the address: ip 10.0.0.2/24 10.0.0.1', run: (a, c) => setPcIp(c, a) },
   { pat: ['ping', '<host>'], modes: ['pc'], help: 'send four echo requests', run: (a, c) => pcPing(c, a) },
   { pat: ['tracert', '<host>'], modes: ['pc'], help: 'show the route', run: (a, c) => pcTrace(c, a) },
   { pat: ['arp', '-a'], modes: ['pc'], help: 'show learned addresses', run: (_a, c) => { const t = Object.entries(c.dev.arp); return t.length ? ['  Internet Address      Physical Address      Type', ...t.map(([ip, e]) => `  ${ip.padEnd(20)}  ${e.mac.padEnd(20)}  dynamic`)] : ['No ARP entries found.']; } },
-  { pat: ['help'], modes: ['pc'], help: 'list commands', run: () => ['ipconfig            show the address', 'ipconfig /all        show everything', 'ip ADDR/LEN [GW]    set the address and gateway (or ip ADDR MASK [GW])', 'ping HOST           HOST is an address or a device name', 'tracert HOST        show the route', 'arp -a              show learned addresses', 'exit                close this window'] },
+  { pat: ['help'], modes: ['pc'], help: 'list commands', run: () => ['ipconfig            show the address', 'ipconfig /all        show everything', 'ip ADDR/LEN [GW]    set the address and gateway (or ip ADDR MASK [GW])', 'ip dhcp             ask a DHCP server for an address (also ipconfig /renew)', 'ping HOST           HOST is an address or a device name', 'tracert HOST        show the route', 'arp -a              show learned addresses', 'exit                close this window'] },
   { pat: ['exit'], modes: ['pc'], help: 'close', run: () => undefined },
 
   // user and privileged
@@ -335,8 +442,44 @@ const COMMANDS: Cmd[] = [
   { pat: ['vlan', '<id>'], modes: ['config'], kinds: ['switch'], help: 'create or edit a VLAN', run: (a, c) => { const id = Number(a[0]); if (!Number.isInteger(id) || id < 1 || id > 4094) return ['% VLAN number must be from 1 to 4094.']; if (!c.dev.vlans[id]) c.dev.vlans[id] = `VLAN${String(id).padStart(4, '0')}`; c.vlan = id; c.mode = 'vlan'; } },
   { pat: ['no', 'vlan', '<id>'], modes: ['config'], kinds: ['switch'], help: 'delete a VLAN', run: (a, c) => { const id = Number(a[0]); if (id === 1) return ['% Default VLAN 1 may not be deleted.']; delete c.dev.vlans[id]; for (const i of c.dev.ifaces) if (i.vlan === id) i.vlan = 1; } },
   { pat: ['exit'], modes: ['config'], help: 'back', run: (_a, c) => { c.mode = 'priv'; } },
-  { pat: ['exit'], modes: ['if', 'vlan'], help: 'back', run: (_a, c) => { c.mode = 'config'; c.iface = null; } },
-  { pat: ['end'], modes: ['config', 'if', 'vlan'], help: 'back to privileged mode', run: (_a, c) => { c.mode = 'priv'; c.iface = null; } },
+  { pat: ['exit'], modes: ['if', 'vlan', 'dhcp', 'acl'], help: 'back', run: (_a, c) => { c.mode = 'config'; c.iface = null; } },
+  { pat: ['end'], modes: ['config', 'if', 'vlan', 'dhcp', 'acl'], help: 'back to privileged mode', run: (_a, c) => { c.mode = 'priv'; c.iface = null; } },
+
+  // dhcp and access lists (routers)
+  { pat: ['ip', 'dhcp', 'pool', '<name>'], modes: ['config'], kinds: ['router'], help: 'define an address pool', run: (a, c) => { const d = c.dev; d.pools ??= []; let p = d.pools.find((x) => x.name === a[0]); if (!p) { p = { name: a[0] as string, net: 0, mask: 0, gateway: 0, dns: 0 }; d.pools.push(p); } c.pool = p; c.mode = 'dhcp'; } },
+  { pat: ['no', 'ip', 'dhcp', 'pool', '<name>'], modes: ['config'], kinds: ['router'], help: 'delete a pool', run: (a, c) => { c.dev.pools = (c.dev.pools ?? []).filter((x) => x.name !== a[0]); } },
+  { pat: ['ip', 'dhcp', 'excluded-address', '<*>'], modes: ['config'], kinds: ['router'], help: 'keep addresses out of the pools', run: (a, c) => {
+    const t = (a[0] as string).split(/\s+/);
+    const lo = parseIp(t[0] as string), hi = t[1] === undefined ? lo : parseIp(t[1]);
+    if (lo === null || hi === null || hi < lo || t.length > 2) return ['% Use: ip dhcp excluded-address LOW [HIGH]'];
+    (c.dev.excluded ??= []).push({ from: lo, to: hi });
+  } },
+  { pat: ['network', '<net>', '<mask>'], modes: ['dhcp'], help: 'the network to hand out', run: (a, c) => { const n = parseIp(a[0] as string), m = parseIp(a[1] as string); if (n === null || m === null || maskLen(m) < 0) return ['% Bad address or mask.']; (c.pool as DhcpPool).net = netOf(n, m); (c.pool as DhcpPool).mask = m; } },
+  { pat: ['default-router', '<ip>'], modes: ['dhcp'], help: 'the gateway clients receive', run: (a, c) => { const g = parseIp(a[0] as string); if (g === null) return ['% Bad address.']; (c.pool as DhcpPool).gateway = g; } },
+  { pat: ['dns-server', '<ip>'], modes: ['dhcp'], help: 'the DNS server clients receive', run: (a, c) => { const g = parseIp(a[0] as string); if (g === null) return ['% Bad address.']; (c.pool as DhcpPool).dns = g; } },
+  { pat: ['access-list', '<*>'], modes: ['config'], kinds: ['router'], help: 'numbered list: access-list 10 deny host 10.0.0.5', run: (a, c) => numberedAcl(c, a[0] as string) },
+  { pat: ['no', 'access-list', '<name>'], modes: ['config'], kinds: ['router'], help: 'delete a list', run: (a, c) => { if (c.dev.acls) delete c.dev.acls[a[0] as string]; for (const i of c.dev.ifaces) { if (i.aclIn === a[0]) i.aclIn = ''; if (i.aclOut === a[0]) i.aclOut = ''; } } },
+  { pat: ['ip', 'access-list', '<type>', '<name>'], modes: ['config'], kinds: ['router'], help: 'named list: ip access-list extended NAME', run: (a, c) => {
+    const kind = (a[0] as string).toLowerCase().startsWith('s') ? 'standard' : (a[0] as string).toLowerCase().startsWith('e') ? 'extended' : null;
+    if (!kind) return ['% Use standard or extended.'];
+    const d = c.dev; d.acls ??= {};
+    if (d.acls[a[1] as string] && d.acls[a[1] as string]?.kind !== kind) return ['% That list already exists with another type.'];
+    d.acls[a[1] as string] ??= { kind, rules: [] };
+    c.aclName = a[1] as string; c.mode = 'acl';
+  } },
+  { pat: ['permit', '<*>'], modes: ['acl'], help: 'allow matching packets', run: (a, c) => addRule(c, c.aclName, ['permit', ...(a[0] as string).split(/\s+/)]) },
+  { pat: ['deny', '<*>'], modes: ['acl'], help: 'block matching packets', run: (a, c) => addRule(c, c.aclName, ['deny', ...(a[0] as string).split(/\s+/)]) },
+  { pat: ['ip', 'access-group', '<name>', '<dir>'], modes: ['if'], kinds: ['router'], help: 'apply a list to the port: in or out', run: (a, c) => {
+    const dir = (a[1] as string).toLowerCase();
+    if (dir !== 'in' && dir !== 'out') return ['% Use in or out.'];
+    const i = c.iface as Iface;
+    if (!c.dev.acls?.[a[0] as string]) c.say(`% Access list ${a[0]} does not exist yet. It lets everything through until you create it.`);
+    if (dir === 'in') i.aclIn = a[0] as string; else i.aclOut = a[0] as string;
+  } },
+  { pat: ['no', 'ip', 'access-group', '<name>', '<dir>'], modes: ['if'], kinds: ['router'], help: 'remove a list from the port', run: (a, c) => { const i = c.iface as Iface; if ((a[1] as string).toLowerCase() === 'in') i.aclIn = ''; else i.aclOut = ''; } },
+  { pat: ['show', 'access-lists'], modes: IOS_MODES, kinds: ['router'], help: 'access lists and match counts', run: (_a, c) => showAcls(c.dev) },
+  { pat: ['show', 'ip', 'dhcp', 'binding'], modes: IOS_MODES, kinds: ['router'], help: 'addresses handed out', run: (_a, c) => showDhcp(c.dev) },
+  { pat: ['clear', 'access-list', 'counters'], modes: ['priv'], kinds: ['router'], help: 'reset match counts', run: (_a, c) => { for (const a of Object.values(c.dev.acls ?? {})) for (const r of a.rules) r.hits = 0; } },
 
   // vlan
   { pat: ['name', '<name>'], modes: ['vlan'], help: 'name the VLAN', run: (a, c) => { c.dev.vlans[c.vlan] = a[0] as string; } },

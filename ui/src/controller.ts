@@ -15,6 +15,7 @@ import { JsonApp } from './apps/json.js';
 import { DiskApp } from './apps/disk.js';
 import { LiveApp, parseInterval } from './apps/live.js';
 import { GitApp } from './apps/git.js';
+import { procTopRows } from './components/panes.js';
 import { NetSimApp } from './apps/netsim.js';
 import { DbApp } from './apps/dbview.js';
 import { resolvePath } from './apps/base.js';
@@ -426,7 +427,15 @@ export class Controller {
       mem: (a, b) => b.rss - a.rss,
       pid: (a, b) => a.pid - b.pid,
     };
-    return [...rows].sort(by[mode]);
+    const f = this.s.procs.filter.trim().toLowerCase();
+    const shown = f ? rows.filter((r) => r.name.toLowerCase().includes(f) || String(r.pid).includes(f)) : rows;
+    return [...shown].sort(by[mode]);
+  }
+
+  /** Typing a filter into the process list. `typing` is true while the keys go to the filter. */
+  setProcFilter(text: string, typing = this.s.procs.typing): void {
+    this.store.set((s) => ({ procs: { ...s.procs, filter: text, typing, index: 0, pid: null } }));
+    this.syncProcSelection();
   }
 
   async refreshProcs(): Promise<void> {
@@ -575,7 +584,7 @@ export class Controller {
   async refreshSys(): Promise<void> {
     const r = await this.deps.engine.call('sysinfo', {});
     this.store.set((s) => ({
-      sys: { cpu: r.cpu === null ? s.sys.cpu : [...s.sys.cpu, r.cpu].slice(-12), mem: r.memPercent },
+      sys: { cpu: r.cpu === null ? s.sys.cpu : [...s.sys.cpu, r.cpu].slice(-12), mem: r.memPercent, memHist: r.memPercent === null ? s.sys.memHist : [...s.sys.memHist, r.memPercent].slice(-30) },
     }));
   }
 
@@ -668,8 +677,9 @@ export class Controller {
       if (again) await this.openSelected();
     } else if (hit.name === 'procs') {
       const list = this.sortedProcs();
-      const room = Math.max(1, height - 1 - Math.min(2, this.s.procs.jobs.length));
-      const at = windowTop(this.s.procs.index, list.length, room) + hit.row - 1;
+      const above = procTopRows(height, this.s.procs.typing || Boolean(this.s.procs.filter));
+      const room = Math.max(1, height - above - Math.min(2, this.s.procs.jobs.length));
+      const at = windowTop(this.s.procs.index, list.length, room) + hit.row - above;
       if (at >= 0 && at < list.length) this.store.set((s) => ({ procs: { ...s.procs, index: at, pid: list[at]?.pid ?? null } }));
     } else if (hit.name === 'cron') {
       const at = hit.row;

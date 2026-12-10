@@ -71,4 +71,32 @@ export const EXAMPLES: Example[] = [
       return s;
     },
   },
+  {
+    id: 'dhcp', title: 'Lab: hand out addresses with DHCP',
+    goal: ['Three PCs have no address. Router0 is cabled but has no DHCP pool.', 'On Router0: enable, configure terminal, interface gi0/0, ip address 192.168.10.1 255.255.255.0, no shutdown, exit', 'Then: ip dhcp excluded-address 192.168.10.1 192.168.10.9', 'Then: ip dhcp pool LAN, network 192.168.10.0 255.255.255.0, default-router 192.168.10.1', 'On each PC run: ip dhcp. Check Router0 with: show ip dhcp binding'],
+    build: () => {
+      const s = new Sim();
+      const sw = s.addDevice('switch', 2, 0);
+      const r = s.addDevice('router', 2, 1);
+      s.connect(sw.id, r.id);
+      for (const x of [0, 1, 3]) { const p = s.addDevice('pc', x, 0); s.connect(p.id, sw.id); }
+      return s;
+    },
+  },
+  {
+    id: 'acl', title: 'Lab: block one PC with an access list',
+    goal: ['PC0 and PC1 are on 192.168.1.0/24. PC2 is a server on 10.0.0.0/24.', 'Block only PC0 from reaching PC2. PC1 must still reach it.', 'On Router0: enable, configure terminal', 'access-list 100 deny icmp host 192.168.1.10 host 10.0.0.10', 'access-list 100 permit ip any any', 'interface gi0/0, ip access-group 100 in', 'Ping PC2 from PC0 (U) and from PC1 (works). Run show access-lists to see the match counts.'],
+    build: () => {
+      const s = new Sim();
+      const a = pc(s, 0, 0, '192.168.1.10', '192.168.1.1');
+      const a2 = pc(s, 0, 2, '192.168.1.11', '192.168.1.1');
+      const sw0 = s.addDevice('switch', 1, 1);
+      const r = s.addDevice('router', 2, 1);
+      const sw1 = s.addDevice('switch', 3, 1);
+      const srv = pc(s, 4, 0, '10.0.0.10', '10.0.0.1');
+      s.connect(a.id, sw0.id); s.connect(a2.id, sw0.id); s.connect(sw0.id, r.id); s.connect(r.id, sw1.id); s.connect(sw1.id, srv.id);
+      port(r, 0, '192.168.1.1'); port(r, 1, '10.0.0.1');
+      return s;
+    },
+  },
 ];

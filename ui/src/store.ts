@@ -49,7 +49,7 @@ export interface State {
   message: { text: string; tone: Tone };
   confirm: Confirm | null;
   files: { entries: FileEntry[]; index: number; hidden: boolean };
-  procs: { rows: ProcInfo[]; hasCpu: boolean; jobs: string[]; sort: SortMode; pid: number | null; index: number };
+  procs: { rows: ProcInfo[]; hasCpu: boolean; jobs: string[]; sort: SortMode; pid: number | null; index: number; filter: string; typing: boolean };
   sched: { cron: CronTask[]; at: AtTask[]; log: string[]; index: number };
   git: { repo: boolean; error: string; branch: string; ahead: number; behind: number; files: GitFile[]; index: number;
          diff: string[]; diffFor: string; diffScroll: number; truncated: boolean };
@@ -58,7 +58,7 @@ export interface State {
          vars: Array<{ name: string; value: string; exported: boolean }>; funcs: string[]; index: number };
   popup: { items: string[]; index: number; start: number; word: string } | null;
   find: { open: boolean; query: string; index: number; total: number };
-  sys: { cpu: number[]; mem: number | null };
+  sys: { cpu: number[]; mem: number | null; memHist: number[] };
   mouse: boolean;
   app: AppKind | null;
   appTick: number;
@@ -77,12 +77,12 @@ export function initialState(): State {
     focus: 'cmd', zoom: null, help: false, helpScroll: 0,
     message: { text: '', tone: 'muted' }, confirm: null,
     files: { entries: [], index: 0, hidden: false },
-    procs: { rows: [], hasCpu: false, jobs: [], sort: 'cpu', pid: null, index: 0 },
+    procs: { rows: [], hasCpu: false, jobs: [], sort: 'cpu', pid: null, index: 0, filter: '', typing: false },
     sched: { cron: [], at: [], log: [], index: 0 },
     git: { repo: false, error: '', branch: '', ahead: 0, behind: 0, files: [], index: 0, diff: [], diffFor: '', diffScroll: 0, truncated: false },
     palette: { open: false, mode: 'all', query: '', items: [], index: 0 },
     env: { section: 'aliases', aliases: [], vars: [], funcs: [], index: 0 },
-    popup: null, find: { open: false, query: '', index: 0, total: 0 }, sys: { cpu: [], mem: null }, mouse: true, app: null, appTick: 0,
+    popup: null, find: { open: false, query: '', index: 0, total: 0 }, sys: { cpu: [], mem: null, memHist: [] }, mouse: true, app: null, appTick: 0,
     exited: null, clock: '',
   };
 }

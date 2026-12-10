@@ -80,12 +80,14 @@ export function handleKey(c: Controller, s: State, ev: KeyEvent): void {
   }
   if (s.focus === 'cmd') return commandKeys(c, s, ev);
   if (s.focus === 'env') return envKeys(c, ev);
+  if (s.focus === 'procs' && s.procs.typing) return procKeys(c, ev, s);
+  if (ev.escape && s.focus === 'procs' && s.procs.filter) return c.setProcFilter('', false);
   if (ev.escape) return c.focus('cmd');
   if (ev.tab) return c.cycle(ev.shift ? -1 : 1);
   if (input === 'z' && !ev.ctrl) return c.toggleZoom();
   if (s.focus === 'files') return fileKeys(c, ev);
   if (s.focus === 'git') return gitKeys(c, ev);
-  if (s.focus === 'procs') return procKeys(c, ev);
+  if (s.focus === 'procs') return procKeys(c, ev, s);
   return schedKeys(c, ev);
 }
 
@@ -149,8 +151,16 @@ function fileKeys(c: Controller, ev: KeyEvent): void {
   if (input === 'r') return void c.refreshFiles();
 }
 
-function procKeys(c: Controller, ev: KeyEvent): void {
+function procKeys(c: Controller, ev: KeyEvent, s: State): void {
   const { input } = ev;
+  if (s.procs.typing) {
+    if (ev.escape) return c.setProcFilter('', false);
+    if (ev.return || ev.upArrow || ev.downArrow) { c.setProcFilter(s.procs.filter, false); if (ev.upArrow) c.moveProc(-1); if (ev.downArrow) c.moveProc(1); return; }
+    if (ev.backspace || ev.delete) return c.setProcFilter(s.procs.filter.slice(0, -1), true);
+    if (input && !ev.ctrl && !ev.meta) return c.setProcFilter(s.procs.filter + input, true);
+    return;
+  }
+  if (input === '/') return c.setProcFilter(s.procs.filter, true);
   if (ev.upArrow || input === 'k') return c.moveProc(-1);
   if (ev.downArrow || input === 'j') return c.moveProc(1);
   if (ev.pageUp) return c.moveProc(-10);

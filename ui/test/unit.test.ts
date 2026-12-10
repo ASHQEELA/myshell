@@ -206,6 +206,31 @@ describe('controller', () => {
     expect(store.get().procs.pid).toBe(1);
     expect(store.get().procs.index).toBe(1);
   });
+  it('filters the process list by name or pid from the keyboard', async () => {
+    const { c, store } = await setup();
+    await c.refreshProcs();
+    c.focus('procs');
+    handleKey(c, store.get(), { input: '/' } as never);
+    expect(store.get().procs.typing).toBe(true);
+    handleKey(c, store.get(), { input: 'b' } as never);
+    expect(c.sortedProcs().map((p) => p.name)).toEqual(['b']);
+    expect(store.get().procs.pid).toBe(2);
+    handleKey(c, store.get(), { input: '', return: true } as never);
+    expect(store.get().procs.typing).toBe(false);
+    expect(store.get().procs.filter).toBe('b');
+    expect(store.get().focus).toBe('procs');
+    handleKey(c, store.get(), { input: '', escape: true } as never);
+    expect(store.get().procs.filter).toBe('');
+    expect(c.sortedProcs().length).toBe(2);
+    expect(store.get().focus).toBe('procs');
+    handleKey(c, store.get(), { input: '/' } as never);
+    handleKey(c, store.get(), { input: '2' } as never);
+    expect(c.sortedProcs().map((p) => p.pid)).toEqual([2]);
+    handleKey(c, store.get(), { input: '', backspace: true } as never);
+    expect(c.sortedProcs().length).toBe(2);
+    handleKey(c, store.get(), { input: '', escape: true } as never);
+    expect(store.get().procs.typing).toBe(false);
+  });
 });
 
 describe('input while running', () => {
