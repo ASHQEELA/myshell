@@ -48,11 +48,11 @@ jobs:
     steps:
       - name: Check the token
         run: test -n "$PACKAGES_TOKEN" || { echo "Add the PACKAGES_TOKEN secret first. See packaging/README.md."; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.tag.outputs.tag }}
           path: main
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: ASHQEELA/scoop-bucket
           token: ${{ secrets.PACKAGES_TOKEN }}
@@ -86,11 +86,11 @@ jobs:
     steps:
       - name: Check the token
         run: test -n "$PACKAGES_TOKEN" || { echo "Add the PACKAGES_TOKEN secret first. See packaging/README.md."; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.tag.outputs.tag }}
           path: main
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: ASHQEELA/homebrew-tap
           token: ${{ secrets.PACKAGES_TOKEN }}

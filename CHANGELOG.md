@@ -2,6 +2,15 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.14.0
+
+Databases and tasks
+- New `db` program: browse a SQLite file read-only. Tables with counts, rows in pages, SQL with `/`, schema with `s`, CSV export with `e`.
+- `db FILE`, `db FILE TABLE`, `db FILE "SQL"` and `--csv` also work in the plain prompt.
+- New `tasks` program: lists and runs tasks from `Makefile`, `package.json`, `justfile` and `pyproject.toml`. Output shows under the list.
+- `tasks NAME` runs a task in the plain prompt. `tasks -n NAME` prints the command only.
+- GitHub Actions updated to versions that run on Node 24.
+
 ## 0.13.0
 
 Network simulator

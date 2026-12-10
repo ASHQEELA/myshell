@@ -15,7 +15,7 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 [![License](https://img.shields.io/badge/license-Myshell-4c8bf5)](LICENSE)
 [![Downloads](https://img.shields.io/pepy/dt/myshell-py?color=4c8bf5)](https://pepy.tech/project/myshell-py)
 
-[Install](#install) · [Screens](#screens) · [Features](#what-you-get) · [Keys](#keys) · [Pip](#pip-the-guide) · [Plugins](#plugins) · [Versions](#versions-and-support) · [Changelog](CHANGELOG.md)
+[Install](#install) · [Screens](#screens) · [Features](#what-you-get) · [Keys](#keys) · [Pip](#pip-the-guide) · [Plugins](#plugins) · [Versions](#versions-and-support) · [Changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md)
 
 <br>
 
@@ -163,7 +163,7 @@ These names replace other commands with the same name inside the screen, such as
 
 Type `sim` to open a small packet tracer. Build a network, configure it with Cisco-style commands and watch packets move.
 
-![Network simulator](assets/screens/sim.png)
+![Network simulator](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/sim.png)
 
 - Map: `a` adds a PC, switch or router. `l` links two devices, `u` removes a link, `m` moves, `x` deletes, `r` renames.
 - Enter opens a device. Routers and switches take `enable`, `configure terminal`, `interface gi0/0`, `ip address`, `no shutdown`, `ip route`, `vlan`, `switchport access vlan`, `show ip route` and more. `?` lists commands and Tab completes.
@@ -172,11 +172,31 @@ Type `sim` to open a small packet tracer. Build a network, configure it with Cis
 - `o` opens four example labs: basic, router, static routes and VLANs. `w` saves a map. Your work is kept in `~/.myshell/sim`.
 - The simulator learns MAC addresses, answers ARP, drops the first ping packet on an ARP miss like IOS does, routes by longest prefix, counts TTL and sends ICMP errors.
 
+## Database browser
+
+Type `db FILE.db` to browse a SQLite file. It opens read-only, so nothing changes.
+
+![Database browser](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/db.png)
+
+- Tables are on the left with row counts. Tab moves to the rows. Arrows move between cells.
+- `/` runs SQL. `s` shows the columns and keys of the table. PgUp and PgDn page through 200 rows at a time.
+- `e` saves the current rows as CSV. `y` copies the cell.
+- In the plain prompt: `db FILE` lists tables, `db FILE TABLE -n 20` shows rows, `db FILE "select ..."` runs a query and `--csv OUT.csv` saves it.
+
+## Tasks
+
+Type `tasks` to list what the folder can run. It reads `Makefile`, `package.json`, `justfile` and `pyproject.toml`.
+
+![Tasks](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tasks.png)
+
+- Enter runs a task and shows its output below the list. `/` filters. `y` copies the command.
+- In the plain prompt: `tasks` lists, `tasks NAME` runs, `tasks -n NAME` shows the command only.
+
 ## Git program
 
 Type `git` with no words (or `gitui`) to open it. Git commands with words still run the normal `git`.
 
-![Git program](assets/screens/git.png)
+![Git program](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/git.png)
 
 - Status tab: Space stages or unstages a file, `a` stages all, `u` unstages all, `c` commits, `x` throws away changes after a question, `p` pulls and `P` pushes.
 - Press Right on a file to move into its changes. Up and Down pick a hunk, Space stages or unstages that hunk alone.
@@ -209,13 +229,13 @@ watch -n 5 "git status -s"   run a command again every 5 seconds
 
 In the full-screen app, both open a live viewer.
 
-![Tail viewer](assets/screens/tail.png)
+![Tail viewer](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tail.png)
 
 - Space pauses. Up and Down scroll. End jumps to the latest line. `/` filters lines. `w` wraps long lines.
 - `tail -f` colors ERROR, WARN, INFO and DEBUG lines. `c` clears the view.
 - `watch` lights up lines that changed since the last run. `+` and `-` change the speed, `r` runs now.
 
-![Watch viewer](assets/screens/watch.png)
+![Watch viewer](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/watch.png)
 
 ## Jump and disk usage
 
@@ -230,7 +250,7 @@ disk ~/code    start in another folder
 
 `cd` and `z` remember every folder you enter. Ranking favors folders you use often and lately. In the disk program, Enter opens a folder, Backspace goes up, `s` sorts by size or name, `d` deletes after you confirm, and `y` copies the path. In the plain prompt, `disk` prints the biggest items.
 
-![Disk usage](assets/screens/disk.png)
+![Disk usage](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/disk.png)
 
 ## Network tools
 
@@ -280,7 +300,7 @@ net wait localhost 5432   wait until a port opens (-t SECONDS)
 
 | Part | Supported |
 | --- | --- |
-| myshell | **0.13.0** (current). See the [changelog](CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
+| myshell | **0.14.0** (current). See the [changelog](https://github.com/ASHQEELA/myshell/blob/main/CHANGELOG.md) and [releases](https://github.com/ASHQEELA/myshell/releases). |
 | Python | 3.9, 3.10, 3.11, 3.12, 3.13. CI runs 3.9 and 3.13. |
 | Node.js | 20 and 22 for the full-screen app. Optional. |
 | Linux | Full job control. Tested on Ubuntu. |

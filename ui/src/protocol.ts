@@ -95,6 +95,11 @@ export interface MailMessage {
 }
 
 export interface Methods {
+  db_tables: [{ path: string }, { tables: Array<{ name: string; kind: string; rows: number; columns: Array<{ name: string; type: string; pk: boolean }> }> }];
+  db_query: [{ path: string; sql: string; limit?: number; offset?: number }, { columns: string[]; rows: Array<Array<string | number | null>>; more: boolean }];
+  db_rows: [{ path: string; table: string; limit?: number; offset?: number }, { columns: string[]; rows: Array<Array<string | number | null>>; more: boolean }];
+  db_export: [{ path: string; sql: string; out: string }, { rows: number; path: string }];
+  tasks_list: [Record<string, never>, { tasks: Array<{ name: string; source: string; command: string; info: string }> }];
   mail_config: [{ address?: string }, MailConfig];
   mail_setup: [{ values: Record<string, unknown>; password?: string; test?: boolean }, MailConfig];
   mail_inbox: [{ limit?: number; folder?: string }, { items: MailItem[]; folder: string }];
