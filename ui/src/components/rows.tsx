@@ -38,7 +38,7 @@ export function frame(inner: Row[], width: number, height: number, title: string
   const top: Row = [
     edge('╭─'),
     { t: label, c: focused ? p.accent : p.muted, bg: p.panelBg, b: focused },
-    edge('─'.repeat(Math.max(0, dashes - 1))),
+    edge('─'.repeat(dashes)),
     { t: tail, c: p.muted, bg: p.panelBg },
     edge('╮'),
   ];

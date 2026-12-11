@@ -2,6 +2,11 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.18.1
+
+Fix
+- Panel borders: the top edge was one column short, so the top right corner sat left of the side line. It now lines up on every panel and program.
+
 ## 0.18.0
 
 Adjustable tabs

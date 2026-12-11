@@ -486,6 +486,16 @@ describe('mouse', () => {
   });
 });
 
+describe('panel frame', () => {
+  it('draws every border row exactly as wide as the panel', async () => {
+    const { frame } = await import('../src/components/rows.js');
+    for (const [w, title, hint] of [[40, 'Commands', ''], [30, 'Processes', 'sort cpu'], [20, 'A', 'x']] as const) {
+      const rows = frame([], w, 5, title, true, PALETTES.default!, hint);
+      for (const r of rows) expect(r.reduce((n, g) => n + [...g.t].length, 0)).toBe(w);
+    }
+  });
+});
+
 describe('tabs', () => {
   const make = async (): Promise<Session> => {
     const { c, store } = await setup();
