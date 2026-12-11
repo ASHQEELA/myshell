@@ -46,6 +46,8 @@ export interface Deps {
   /** Tabs. Left out when the screen has a single shell. */
   newTab?: () => void;
   stepTab?: (by: number) => void;
+  /** Change the width of the open tab: by some columns, or 'fit' to follow the label. */
+  tabWidth?: (by: number | 'fit') => void;
   /** Close every tab and leave. */
   quitAll?: () => void;
 }
@@ -830,7 +832,7 @@ export class Controller {
       const actions: PaletteItem[] = [
         ['Go to files', 'files'], ['Go to processes', 'procs'], ['Go to schedule', 'cron'], ['Go to git', 'git'], ['Aliases and variables', 'env'],
         ['Show the keys', 'help'], ['Clear the output', 'clear'], ['Search the output', 'find'], ['Copy the last output', 'copy'],
-        ['Pick a theme', 'themes'], ['Run the last command again', 'rerun'], ['Mouse on or off', 'mouse'], ['New tab', 'tab-new'], ['Next tab', 'tab-next'], ['Previous tab', 'tab-prev'], ['Close this tab', 'quit'], ['Quit myshell', 'quit-all'],
+        ['Pick a theme', 'themes'], ['Run the last command again', 'rerun'], ['Mouse on or off', 'mouse'], ['New tab', 'tab-new'], ['Next tab', 'tab-next'], ['Previous tab', 'tab-prev'], ['Make the tab wider', 'tab-wider'], ['Make the tab narrower', 'tab-narrower'], ['Fit the tab to its name', 'tab-fit'], ['Close this tab', 'quit'], ['Quit myshell', 'quit-all'],
       ].map(([label, value]) => ({ kind: 'action' as const, label: label as string, value: value as string, hint: 'action' }));
       const files = this.s.files.entries.filter((e) => e.kind !== 'up').map((e): PaletteItem => ({ kind: 'file', label: e.name, value: e.name, hint: 'file' }));
       const commands = this.commandNames.map((n): PaletteItem => ({ kind: 'command', label: n, value: n, hint: 'command' }));
@@ -901,6 +903,9 @@ export class Controller {
     else if (id === 'tab-new') this.deps.newTab?.();
     else if (id === 'tab-next') this.deps.stepTab?.(1);
     else if (id === 'tab-prev') this.deps.stepTab?.(-1);
+    else if (id === 'tab-wider') this.deps.tabWidth?.(4);
+    else if (id === 'tab-narrower') this.deps.tabWidth?.(-4);
+    else if (id === 'tab-fit') this.deps.tabWidth?.('fit');
     else if (id === 'quit-all') this.quitAll();
     else if (id === 'quit') this.quit();
     else await this.submit(id);

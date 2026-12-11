@@ -1,17 +1,12 @@
 import { Box, Text, useInput, useStdin, useStdout } from 'ink';
-import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { functionKey, handleFunctionKey, handleKey, isMouseReport, type KeyEvent } from './keys.js';
 import { computeLayout } from './layout.js';
 import { paletteFor } from './theme.js';
 import { fitRow, type Row } from './text.js';
 import { RowsView, RowView, frame } from './components/rows.js';
 import { appFooter, commandRows, fileRows, footer, envRows, gitRows, header, helpRows, paletteRows, procRows, schedRows, tabSpans } from './components/panes.js';
-import type { Tabs } from './tabs.js';
-
-function tabLabel(st: { cwd: string }): string {
-  const name = st.cwd.split(/[\\/]/).filter(Boolean).pop() ?? '/';
-  return name.length > 14 ? name.slice(0, 13) + '…' : name;
-}
+import { tabLabel, type Tabs } from './tabs.js';
 
 export function App({ tabs }: { tabs: Tabs }): ReactElement {
   useSyncExternalStore(tabs.subscribe, tabs.getVersion);
@@ -59,15 +54,29 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   }, [s.running]);
 
   // Ink drops function keys, so read the raw data it also publishes
+  const dragTab = useRef<{ index: number; start: number } | null>(null);
   const { internal_eventEmitter: raw } = useStdin();
   useEffect(() => {
     const onRaw = (data: unknown): void => {
       const text = String(data);
       const n = functionKey(text);
       if (n !== null) handleFunctionKey(controller, n);
-      for (const m of text.matchAll(/\x1b\[<0;(\d+);1M/g)) {
+      for (const m of text.matchAll(/\x1b\[<0;(\d+);1([Mm])/g)) {
         const col = Number(m[1]);
-        tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get()))).forEach(([a, b], i) => { if (col >= a && col <= b) tabs.go(i); });
+        const spans = tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get())), tabs.sessions.map((_, i) => tabs.widthOf(i)));
+        if (m[2] === 'M') {
+          dragTab.current = null;
+          spans.forEach(([a, b], i) => {
+            if (col >= a && col <= b) {
+              tabs.go(i);
+              if (col >= b - 1) dragTab.current = { index: i, start: a }; // the right edge grabs the tab
+            }
+          });
+        } else if (dragTab.current) {
+          const { index, start } = dragTab.current;
+          dragTab.current = null;
+          if (col > start) tabs.setWidth(index, col - start + 1);
+        }
       }
       for (const m of text.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
         void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]), m[4] === 'm');
@@ -118,7 +127,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   const bar = (row: Row): Row => fitRow(row, cols, { t: ' ', bg: p.appBg });
   return (
     <Box flexDirection="column" width={cols} height={rows}>
-      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active }))} />
+      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active, widths: tabs.sessions.map((_, i) => tabs.widthOf(i)) }))} />
       <Box flexDirection="row" width={cols} height={rows - 2}>
         {app ? (
           <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />

@@ -4,7 +4,7 @@ import { App } from './App.js';
 import { Controller } from './controller.js';
 import { Engine } from './engine.js';
 import { Store } from './store.js';
-import { Tabs, type Session } from './tabs.js';
+import { Tabs, tabLabel, type Session } from './tabs.js';
 
 const ENTER = '\x1b[?1049h\x1b[?25l';
 const LEAVE = '\x1b[?25h\x1b[?1049l';
@@ -90,6 +90,10 @@ async function main(): Promise<void> {
       quit: closeTab, quitAll: () => finish(store.get().status), setMouse, copy: copyText,
       newTab: () => void openTab(store.get().cwd).catch(() => store.set({ message: { text: 'Could not open a tab.', tone: 'bad' } })),
       stepTab: (by) => tabs.step(by),
+      tabWidth: (by) => {
+        if (by === 'fit') tabs.setWidth(tabs.active, 0);
+        else tabs.resize(by, tabs.sessions[tabs.active] ? ` ${tabs.active + 1} ${tabLabel(tabs.current().store.get())} `.length : 12);
+      },
     });
     session = { store, controller, close: () => engine.close() };
     engine.onExit((code, stderr) => {

@@ -517,6 +517,26 @@ describe('tabs', () => {
     expect(spans[0]![1] - spans[0]![0] + 1).toBe(5);
     expect(spans[1]![0]).toBeGreaterThan(spans[0]![1]);
   });
+  it('resizes a tab, clamps it and goes back to fit', async () => {
+    const tabs = new Tabs();
+    const a = await make();
+    tabs.add(a);
+    expect(tabs.widthOf(0)).toBe(0);
+    tabs.resize(4, 10);
+    expect(tabs.widthOf(0)).toBe(14);
+    tabs.setWidth(0, 2);
+    expect(tabs.widthOf(0)).toBe(6);
+    tabs.setWidth(0, 500);
+    expect(tabs.widthOf(0)).toBe(40);
+    tabs.setWidth(0, 0);
+    expect(tabs.widthOf(0)).toBe(0);
+  });
+  it('draws a fixed width tab padded or cut', () => {
+    expect(tabSpans(['a', 'bb'], [12, 0])[0]).toEqual([11, 22]);
+    const text = (labels: string[], widths: number[]) => header(new Store().get(), PALETTES.default!, 100, { labels, active: 0, widths }).map((g) => g.t).join('');
+    expect(text(['one', 'two'], [12, 0])).toContain(' 1 one      ');
+    expect(text(['averyverylongname', 'two'], [8, 0])).toContain(' 1 aver… ');
+  });
   it('shows tab labels only when there are several', async () => {
     const { store } = await setup();
     const row = (labels: string[]) => header(store.get(), PALETTES.default!, 100, { labels, active: 0 }).map((g) => g.t).join('');

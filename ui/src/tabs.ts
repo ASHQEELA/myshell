@@ -7,11 +7,21 @@ export interface Session {
   close: () => void;
 }
 
+export function tabLabel(st: { cwd: string }): string {
+  const name = st.cwd.split(/[\\/]/).filter(Boolean).pop() ?? '/';
+  return name.length > 14 ? name.slice(0, 13) + '…' : name;
+}
+
+export const MIN_TAB = 6;
+export const MAX_TAB = 40;
+
 /** The open shell tabs. Each tab has its own engine, folder, history position and output. */
 export class Tabs {
   sessions: Session[] = [];
   active = 0;
   version = 0;
+  /** Fixed width of each tab in columns. A tab with no entry is as wide as its label. */
+  widths = new Map<Session, number>();
   private listeners = new Set<() => void>();
   private unsubs = new Map<Session, () => void>();
 
@@ -43,10 +53,31 @@ export class Tabs {
     if (at < 0) return this.sessions.length;
     this.unsubs.get(s)?.();
     this.unsubs.delete(s);
+    this.widths.delete(s);
     this.sessions.splice(at, 1);
     if (this.active > at || this.active >= this.sessions.length) this.active = Math.max(0, this.active - 1);
     this.bump();
     return this.sessions.length;
+  }
+
+  widthOf(index: number): number {
+    const s = this.sessions[index];
+    return s ? this.widths.get(s) ?? 0 : 0;
+  }
+
+  /** Set the width of one tab. 0 goes back to fitting the label. */
+  setWidth(index: number, width: number): void {
+    const s = this.sessions[index];
+    if (!s) return;
+    if (width <= 0) this.widths.delete(s);
+    else this.widths.set(s, Math.max(MIN_TAB, Math.min(MAX_TAB, Math.round(width))));
+    this.bump();
+  }
+
+  /** Make the open tab wider or narrower by some columns. `from` is its width now when it fits its label. */
+  resize(by: number, from: number): void {
+    const cur = this.widthOf(this.active) || from;
+    this.setWidth(this.active, cur + by);
   }
 
   go(index: number): void {

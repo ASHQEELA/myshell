@@ -159,6 +159,17 @@ Nine small programs open inside the screen. Type the name.
 
 These names replace other commands with the same name inside the screen, such as `play` from SoX. Use the full path to run those.
 
+## Tab width
+
+Each tab is as wide as its folder name. You can set a fixed width, as in VS Code.
+
+- `Alt+W` makes the open tab 4 columns wider. `Alt+N` makes it 4 narrower. Width runs from 6 to 40.
+- Drag the right edge of a tab (its last two columns) and release where the tab should end.
+- Ctrl+K, then "Fit the tab to its name" goes back to automatic width.
+- A name too long for its tab is cut with `…`. A short name is padded.
+
+![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
+
 ## Network simulator
 
 Type `sim` to open a small packet tracer. Build a network, configure it with Cisco-style commands and watch packets move.
@@ -354,6 +365,7 @@ net wait localhost 5432   wait until a port opens (-t SECONDS)
 | `Ctrl+O` | Aliases, variables and functions |
 | `Ctrl+S` `Ctrl+Y` | Search the output, copy the last output |
 | `Ctrl+N` `Alt+Left` `Alt+Right` | New tab, switch tab |
+| `Alt+W` `Alt+N` | Make the open tab wider or narrower |
 | `Ctrl+L` or `clear` | Clear the output |
 | `Ctrl+G` or `F1` | All keys |
 | `Ctrl+Q` | Quit |

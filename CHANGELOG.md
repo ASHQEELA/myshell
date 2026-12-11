@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.18.0
+
+Adjustable tabs
+- Set the width of each tab. `Alt+W` wider, `Alt+N` narrower, or drag the right edge of a tab with the mouse.
+- Ctrl+K has Make the tab wider, Make the tab narrower and Fit the tab to its name.
+- Long names are cut with an ellipsis. Short names are padded.
+
 ## 0.17.1
 
 Simulator icons

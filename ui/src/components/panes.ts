@@ -221,15 +221,23 @@ function sysText(s: State): string {
   return now + mem;
 }
 
-export interface TabInfo { labels: string[]; active: number }
+export interface TabInfo { labels: string[]; active: number; widths?: number[] }
 
 const BRAND = ' myshell ';
 
 /** Where each tab label sits in the header, as [first column, last column], counted from 1. */
-export function tabSpans(labels: string[]): Array<[number, number]> {
+/** The text of one tab. A fixed width cuts a long label short and pads a short one. */
+export function tabText(i: number, label: string, width: number): string {
+  const full = ` ${i + 1} ${label} `;
+  if (width <= 0) return full;
+  const cut = truncate(full, width);
+  return cut + ' '.repeat(Math.max(0, width - cells(cut)));
+}
+
+export function tabSpans(labels: string[], widths: number[] = []): Array<[number, number]> {
   let at = cells(BRAND) + 2;
   return labels.map((l, i) => {
-    const w = cells(` ${i + 1} ${l} `);
+    const w = cells(tabText(i, l, widths[i] ?? 0));
     const span: [number, number] = [at, at + w - 1];
     at += w + 1;
     return span;
@@ -242,7 +250,7 @@ export function header(s: State, p: Palette, width: number, tabs?: TabInfo): Row
   if (tabs && tabs.labels.length > 1) {
     tabs.labels.forEach((l, i) => {
       const on = i === tabs.active;
-      left.push({ t: ` ${i + 1} ${l} `, c: on ? p.text : p.muted, bg: on ? p.selectBg : a, b: on }, { t: ' ', bg: a });
+      left.push({ t: tabText(i, l, tabs.widths?.[i] ?? 0), c: on ? p.text : p.muted, bg: on ? p.selectBg : a, b: on }, { t: ' ', bg: a });
     });
   } else {
     left.push({ t: shortPath(s.cwd, s.home), c: p.text, bg: a });

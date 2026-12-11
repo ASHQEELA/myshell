@@ -52,6 +52,7 @@ export function handleKey(c: Controller, s: State, ev: KeyEvent): void {
   // keys that work everywhere
   if (ev.ctrl && input === 'q') return c.quitAll();
   if (ev.ctrl && input === 'n' && !s.palette.open) return void c.runAction('tab-new');
+  if (ev.meta && (ev.input === 'w' || ev.input === 'n')) return void c.runAction(ev.input === 'n' ? 'tab-narrower' : 'tab-wider');
   if (ev.meta && (ev.rightArrow || ev.leftArrow)) return void c.runAction(ev.rightArrow ? 'tab-next' : 'tab-prev');
   if (s.palette.open) return paletteKeys(c, ev);
   if (s.find.open && s.focus === 'cmd') return findKeys(c, ev);

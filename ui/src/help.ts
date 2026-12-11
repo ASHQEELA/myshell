@@ -6,7 +6,7 @@ export const HELP: Array<[string, string]> = [
   ['Enter', 'run'], ['Up Down', 'history'], ['Tab', 'complete'], ['Right or Ctrl+E', 'accept the grey hint'],
   ['PgUp PgDn', 'scroll the output'], ['Ctrl+C', 'stop a running command'], ['Ctrl+L', 'clear'],
   ['!cmd', 'run in the real terminal'],
-  ['Ctrl+N', 'new tab'], ['Alt+Left Right', 'switch tab'], ['Ctrl+D', 'close the tab when the line is empty'],
+  ['Ctrl+N', 'new tab'], ['Alt+Left Right', 'switch tab'], ['Alt+N Alt+W', 'narrower or wider tab'], ['Ctrl+D', 'close the tab when the line is empty'],
   ['Ctrl+K', 'search commands, history, files and actions'], ['Ctrl+R', 'search the history'], ['Ctrl+B', 'git: status, stage, diff'],
   ['Files', ''],
   ['Enter l', 'open a folder or edit a file'], ['h Backspace', 'parent folder'],
