@@ -5,26 +5,12 @@ import type { ProcInfo } from './protocol.js';
 import { rank } from './fuzzy.js';
 import { Store, type PaletteItem, type PanelName, type SortMode, type State, type Tone } from './store.js';
 import { quote } from './text.js';
+import { PALETTE_ACTIONS } from './palette.js';
 import type { App, AppHost, AppKind } from './apps/base.js';
-import { DrawApp } from './apps/draw.js';
-import { CodeApp } from './apps/code.js';
-import { MailApp } from './apps/mail.js';
-import { HttpApp } from './apps/http.js';
-import { NotesApp } from './apps/notes.js';
-import { JsonApp } from './apps/json.js';
-import { DiskApp } from './apps/disk.js';
-import { LiveApp, parseInterval } from './apps/live.js';
-import { GitApp } from './apps/git.js';
+import { createApp } from './apps/registry.js';
+import { parseAppLine } from './apps/registry.js';
+export { parseAppLine };
 import { procTopRows } from './components/panes.js';
-import { NetSimApp } from './apps/netsim.js';
-import { DbApp } from './apps/dbview.js';
-import { resolvePath } from './apps/base.js';
-import { TasksApp } from './apps/tasks.js';
-import { DockerApp } from './apps/docker.js';
-import { PlayApp } from './apps/play.js';
-import { CalcApp } from './apps/calc.js';
-import { TimerApp } from './apps/timer.js';
-import { WelcomeApp } from './apps/welcome.js';
 
 const LOG_LIMIT = 400;
 export const PANELS: PanelName[] = ['cmd', 'files', 'procs', 'cron'];
@@ -605,32 +591,7 @@ export class Controller {
   }
 
   openApp(kind: AppKind, args: string[] = []): void {
-    const host = this.appHost();
-    const cols = this.deps.columns();
-    const rows = this.deps.rows?.() ?? 24;
-    if (kind === 'draw') {
-      const size = args.map((a) => /^(\d{1,3})x(\d{1,3})$/i.exec(a)).find(Boolean);
-      const file = args.find((a) => !/^\d+x\d+$/i.test(a)) ?? '';
-      this.app = new DrawApp(host, file, size ? { w: Math.max(2, Number(size[1])), h: Math.max(2, Number(size[2])) } : undefined, cols - 2, rows - 4);
-    } else if (kind === 'code') this.app = new CodeApp(host, args[0] ?? '');
-    else if (kind === 'http') this.app = new HttpApp(host, args.join(' '));
-    else if (kind === 'notes') this.app = new NotesApp(host);
-    else if (kind === 'json') this.app = new JsonApp(host, args[0] ?? '');
-    else if (kind === 'play') this.app = new PlayApp(host, args[0] ?? '');
-    else if (kind === 'calc') this.app = new CalcApp(host);
-    else if (kind === 'timer') this.app = new TimerApp(host, args.join(' '));
-    else if (kind === 'welcome') this.app = new WelcomeApp(host);
-    else if (kind === 'disk') this.app = new DiskApp(host, args[0] ?? '');
-    else if (kind === 'git') this.app = new GitApp(host);
-    else if (kind === 'sim') this.app = new NetSimApp(host);
-    else if (kind === 'db') this.app = new DbApp(host, args[0] ? resolvePath(host.cwd(), args[0]) : '');
-    else if (kind === 'tasks') this.app = new TasksApp(host);
-    else if (kind === 'docker') this.app = new DockerApp(host);
-    else if (kind === 'live') {
-      if (args[0] === 'tail') this.app = new LiveApp(host, 'tail', args[1] ?? '');
-      else { const o = parseInterval(args.slice(1)); this.app = new LiveApp(host, 'watch', o.rest.join(' '), o.secs); }
-    }
-    else this.app = new MailApp(host);
+    this.app = createApp(kind, args, this.appHost(), this.deps.columns(), this.deps.rows?.() ?? 24);
     this.store.set({ app: kind, popup: null, find: { open: false, query: '', index: 0, total: 0 }, help: false });
     this.say('', 'muted');
   }
@@ -829,11 +790,7 @@ export class Controller {
     }
     let items = history;
     if (mode === 'all') {
-      const actions: PaletteItem[] = [
-        ['Go to files', 'files'], ['Go to processes', 'procs'], ['Go to schedule', 'cron'], ['Go to git', 'git'], ['Aliases and variables', 'env'],
-        ['Show the keys', 'help'], ['Clear the output', 'clear'], ['Search the output', 'find'], ['Copy the last output', 'copy'],
-        ['Pick a theme', 'themes'], ['Run the last command again', 'rerun'], ['Mouse on or off', 'mouse'], ['New tab', 'tab-new'], ['Next tab', 'tab-next'], ['Previous tab', 'tab-prev'], ['Make the tab wider', 'tab-wider'], ['Make the tab narrower', 'tab-narrower'], ['Fit the tab to its name', 'tab-fit'], ['Close this tab', 'quit'], ['Quit myshell', 'quit-all'],
-      ].map(([label, value]) => ({ kind: 'action' as const, label: label as string, value: value as string, hint: 'action' }));
+      const actions = PALETTE_ACTIONS;
       const files = this.s.files.entries.filter((e) => e.kind !== 'up').map((e): PaletteItem => ({ kind: 'file', label: e.name, value: e.name, hint: 'file' }));
       const commands = this.commandNames.map((n): PaletteItem => ({ kind: 'command', label: n, value: n, hint: 'command' }));
       items = [...actions, ...history, ...files, ...commands];
@@ -925,27 +882,4 @@ export function commonPrefix(items: string[]): string {
   let prefix = items[0] as string;
   for (const it of items) while (!it.startsWith(prefix)) prefix = prefix.slice(0, -1);
   return prefix;
-}
-
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', live: 'live', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim', db: 'db', tasks: 'tasks', docker: 'docker', dockerui: 'docker' };
-
-/** `draw art.png 40x20`, `code main.py`, `mail`, `http`, `notes`, `json`, `play`, `calc`, `timer` and `disk` open a program. A pipe or a list means a normal command. */
-export function parseAppLine(line: string): { kind: AppKind; args: string[] } | null {
-  const live = /^(watch|tail)\s+(.*)$/.exec(line.trim());
-  if (live) {
-    if (/[|;&<>$`]/.test(live[2] as string) && live[1] === 'tail') return null;
-    const words = [...(live[2] as string).matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-    if (live[1] === 'tail') {
-      const follows = words.some((w) => w === '-f' || w === '-F' || w === '--follow');
-      const files = words.filter((w) => !w.startsWith('-') && !/^\d+$/.test(w));
-      return follows && files.length === 1 ? { kind: 'live', args: ['tail', files[0] as string] } : null;
-    }
-    return parseInterval(words).rest.length ? { kind: 'live', args: ['watch', ...words] } : null;
-  }
-  const m = /^(draw|code|mail|http|notes|json|play|calc|timer|welcome|disk|git|gitui|sim|netsim|db|tasks|docker|dockerui)(?:\s+(.*))?$/.exec(line.trim());
-  if (!m || /[|;&<>$`]/.test(m[2] ?? '')) return null;
-  const args = [...(m[2] ?? '').matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3] ?? '');
-  if ((m[1] === 'mail' || m[1] === 'notes' || m[1] === 'http' || m[1] === 'calc' || m[1] === 'welcome' || m[1] === 'git' || m[1] === 'gitui' || m[1] === 'sim' || m[1] === 'netsim' || m[1] === 'tasks' || m[1] === 'docker' || m[1] === 'dockerui') && args.length) return null;
-  if (m[1] === 'db' && args.length !== 1) return null; // db FILE opens the browser. db with a query prints a table // mail send and friends run as commands
-  return { kind: APP_WORDS[m[1] as string] as AppKind, args };
 }

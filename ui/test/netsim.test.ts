@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NetSimApp, icon } from '../src/apps/netsim.js';
+import { NetSimApp, icon } from '../src/sim/app.js';
 import type { AppHost } from '../src/apps/base.js';
 import { PALETTES } from '../src/theme.js';
 

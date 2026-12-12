@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.18.2
+
+Refactor, no change in behavior
+- `controller.ts` is 66 lines shorter. Program creation and the app word parser moved to `ui/src/apps/registry.ts`. The palette action list moved to `ui/src/palette.ts`.
+- The simulator screen moved from `apps/netsim.ts` to `sim/app.ts`, next to its engine.
+- The app word parser reads one table instead of three long word lists.
+
 ## 0.18.1
 
 Fix
