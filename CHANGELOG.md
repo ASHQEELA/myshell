@@ -2,6 +2,12 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.18.3
+
+Refactor, no change in behavior
+- `myshell/tui.py` is 172 lines shorter. Text helpers moved to `tui_text.py`, command capture to `tui_run.py` and the folder listing to `tui_files.py`.
+- Every name still imports from `myshell.tui`.
+
 ## 0.18.2
 
 Refactor, no change in behavior

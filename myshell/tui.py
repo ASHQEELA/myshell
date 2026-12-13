@@ -15,8 +15,6 @@ from typing import Callable, Dict, List, Optional, Tuple
 from prompt_toolkit.application import Application, get_app, run_in_terminal
 from prompt_toolkit.data_structures import Point
 from prompt_toolkit.filters import Condition
-from prompt_toolkit.formatted_text import ANSI
-from prompt_toolkit.formatted_text.utils import split_lines
 from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.layout import (ConditionalContainer, Float, FloatContainer, HSplit, Layout,
@@ -25,16 +23,18 @@ from prompt_toolkit.layout.controls import FormattedTextControl, UIContent, UICo
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.mouse_events import MouseEventType
 from prompt_toolkit.styles import Style
-from prompt_toolkit.utils import get_cwidth
 
 from . import history, procs, sched, theme, tui_theme
 from .completion import complete_line
 from .errors import ShellError, ShellExit
 from .prompt import git_branch, short_path
 from .state import ShellState
+from .tui_text import ANSI_RE, Frag, Line, cells, fit, human_size, parse_output, wrap
+from .tui_run import run_captured
+from .tui_files import KIND_STYLE, kind_of, list_dir
 
-Frag = Tuple[str, str]
-Line = List[Frag]
+# these names moved to the tui_* modules and stay importable from here
+_MOVED = (Frag, kind_of)
 
 MIN_COLS, MIN_ROWS = 40, 10
 WIDE, MEDIUM = 132, 96  # columns needed to show the files panel, and the right-hand panels
@@ -43,130 +43,11 @@ NEEDS_TERMINAL = {"edit", "nano", "vi", "vim", "nvim", "less", "more", "man", "g
                   "ssh", "python", "python3", "node", "irb", "top", "fzf"}
 ASCII = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|"}
 ROUND = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│"}
-ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
 
 
 # ---------------------------------------------------------------- text helpers
 
-def cells(text: str) -> int:
-    return sum(get_cwidth(c) for c in text)
-
-
-def fit(frags: Line, width: int, style: str = "") -> Line:
-    """Cut or pad fragments to exactly width cells. A cut line ends with an ellipsis."""
-    out, used = [], 0
-    total = sum(cells(t) for _, t in frags)
-    limit = width if total <= width else max(0, width - 1)
-    for st, text in frags:
-        keep = []
-        for ch in text:
-            w = get_cwidth(ch)
-            if used + w > limit:
-                break
-            keep.append(ch)
-            used += w
-        if keep:
-            out.append((st, "".join(keep)))
-        if used >= limit:
-            break
-    if total > width and width > 0:
-        out.append((frags[-1][0] if frags else style, "…"))
-        used += 1
-    if used < width:
-        out.append((style, " " * (width - used)))
-    return out
-
-
-def wrap(frags: Line, width: int) -> List[Line]:
-    """Break one logical line into rows no wider than width cells."""
-    rows, row, used = [], [], 0
-    for st, text in frags:
-        buf = ""
-        for ch in text:
-            w = get_cwidth(ch)
-            if used + w > width and (row or buf):
-                if buf:
-                    row.append((st, buf))
-                rows.append(row)
-                row, buf, used = [], "", 0
-            if ch == " " and used == 0 and rows:
-                continue  # a row that continues a wrapped line does not start with a space
-            buf += ch
-            used += w
-        if buf:
-            row.append((st, buf))
-    rows.append(row)
-    return rows
-
-
-def parse_output(text: str) -> List[Line]:
-    """Command output (which may hold color codes) as lines of styled fragments."""
-    try:
-        frags = [(s, t) for s, t, *_ in ANSI(text.replace("\r\n", "\n")).__pt_formatted_text__()]
-    except Exception:
-        frags = [("", ANSI_RE.sub("", text))]
-    return [list(line) for line in split_lines(frags)]
-
-
-def human_size(n: int) -> str:
-    for unit in ("B", "K", "M", "G"):
-        if n < 1024 or unit == "G":
-            return f"{n}{unit}" if unit == "B" else f"{n:.0f}{unit}" if n >= 100 else f"{n:.1f}{unit}"
-        n /= 1024
-    return str(n)
-
-
 # ---------------------------------------------------------------- running commands
-
-def run_captured(state: ShellState, line: str) -> Tuple[str, int]:
-    """Run one line in this shell and return (everything it printed, exit status).
-    File descriptors 1 and 2 point at a temp file while it runs, so child programs are caught too."""
-    import tempfile
-    sink = tempfile.TemporaryFile(mode="w+b")
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.flush()
-        except Exception:
-            pass
-    keep_in = os.name != "nt"  # on Windows the screen reads the console handle, so leave stdin alone
-    saved = {fd: os.dup(fd) for fd in ((0, 1, 2) if keep_in else (1, 2))}
-    old = (sys.stdout, sys.stderr, sys.stdin)
-    writer = io.TextIOWrapper(os.fdopen(os.dup(sink.fileno()), "wb"), encoding="utf-8",
-                              errors="replace", line_buffering=True, newline="\n")
-    null = open(os.devnull)
-    status = 0
-    try:
-        os.dup2(sink.fileno(), 1)
-        os.dup2(sink.fileno(), 2)
-        if keep_in:
-            os.dup2(null.fileno(), 0)
-        sys.stdout = sys.stderr = writer
-        sys.stdin = null
-        try:
-            state.execute(line)
-            status = state.last_status
-        except ShellError as e:
-            print(e)
-            status = state.last_status = 2
-        except KeyboardInterrupt:
-            print("^C")
-            status = 130
-    finally:
-        try:
-            writer.flush()
-        except Exception:
-            pass
-        sys.stdout, sys.stderr, sys.stdin = old
-        for fd, copy in saved.items():
-            os.dup2(copy, fd)
-            os.close(copy)
-        null.close()
-        sink.seek(0)
-        data = sink.read().decode("utf-8", errors="replace")
-        writer.close()
-        sink.close()
-    return data, status
-
 
 class Entry:
     def __init__(self, kind: str, text: str, status: int = 0):
@@ -627,59 +508,6 @@ def cmd_keys(ui: Ui, go_next: Callable) -> KeyBindings:
 
 ICONS = {"dir": "▸", "py": "◆", "code": "◇", "text": "≡", "data": "▤", "image": "▣",
          "archive": "▥", "exec": "●", "file": "·", "up": "◂"}
-CODE = {".js", ".ts", ".tsx", ".jsx", ".go", ".rs", ".c", ".h", ".cpp", ".java", ".sh", ".php",
-        ".rb", ".css", ".html", ".vue", ".msh", ".sql"}
-TEXT = {".md", ".txt", ".rst", ".toml", ".ini", ".cfg", ".yml", ".yaml", ".log"}
-DATA = {".json", ".csv", ".xml", ".db", ".sqlite"}
-IMAGE = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp"}
-ARCHIVE = {".zip", ".tar", ".gz", ".tgz", ".7z", ".whl", ".bz2"}
-
-
-def kind_of(path: str, is_dir: bool) -> str:
-    if is_dir:
-        return "dir"
-    ext = os.path.splitext(path)[1].lower()
-    if ext == ".py":
-        return "py"
-    for name, group in (("code", CODE), ("text", TEXT), ("data", DATA), ("image", IMAGE),
-                        ("archive", ARCHIVE)):
-        if ext in group:
-            return name
-    if os.name != "nt" and os.access(path, os.X_OK):
-        return "exec"
-    return "file"
-
-
-KIND_STYLE = {"dir": "class:dir", "py": "class:success", "code": "class:info", "text": "class:text",
-              "data": "class:warn", "image": "class:info", "archive": "class:warn",
-              "exec": "class:success", "file": "class:muted", "up": "class:muted"}
-
-
-def list_dir(path: str, hidden: bool) -> List[Tuple[str, str, int]]:
-    """(name, kind, size) for the folder: parent link, folders, then files."""
-    rows = []
-    try:
-        names = os.listdir(path)
-    except OSError:
-        names = []
-    dirs, files = [], []
-    for name in sorted(names, key=str.lower):
-        if not hidden and name.startswith("."):
-            continue
-        full = os.path.join(path, name)
-        is_dir = os.path.isdir(full)
-        size = 0
-        if not is_dir:
-            try:
-                size = os.path.getsize(full)
-            except OSError:
-                pass
-        (dirs if is_dir else files).append((name + ("/" if is_dir else ""), kind_of(full, is_dir), size))
-    if os.path.dirname(os.path.abspath(path)) != os.path.abspath(path):
-        rows.append(("..", "up", 0))
-    return rows + dirs + files
-
-
 def files_rows(ui: Ui) -> List[Tuple[str, str, int]]:
     cwd = os.getcwd()
     try:
