@@ -43,6 +43,7 @@ export const HELP: Array<[string, string]> = [
   ['dotenv', 'read a .env file. Secrets stay hidden until --show. load, check'],
   ['update', 'check PyPI for a newer myshell and show the upgrade command'],
   ['tasks', 'list and run Makefile, package.json, justfile and pyproject tasks'],
+  ['diffview', 'side by side diff: diffview A B, or no words for git changes. Also dv'],
   ['sim', 'network simulator: PCs, switches, routers, Cisco-style commands, packet stepping'],
   ['hosts', 'saved servers: add, connect, run, cp, test. Also reads ~/.ssh/config'],
   ['welcome', 'Pip shows a short tour of what myshell does'],

@@ -13,6 +13,7 @@ import { NetSimApp } from '../sim/app.js';
 import { DbApp } from './dbview.js';
 import { TasksApp } from './tasks.js';
 import { DockerApp } from './docker.js';
+import { DiffApp } from './diffview.js';
 import { PlayApp } from './play.js';
 import { CalcApp } from './calc.js';
 import { TimerApp } from './timer.js';
@@ -40,6 +41,7 @@ export function createApp(kind: AppKind, args: string[], host: AppHost, cols: nu
     case 'db': return new DbApp(host, args[0] ? resolvePath(host.cwd(), args[0]) : '');
     case 'tasks': return new TasksApp(host);
     case 'docker': return new DockerApp(host);
+    case 'diff': return new DiffApp(host, args);
     case 'live': {
       if (args[0] === 'tail') return new LiveApp(host, 'tail', args[1] ?? '');
       const o = parseInterval(args.slice(1));
@@ -50,7 +52,7 @@ export function createApp(kind: AppKind, args: string[], host: AppHost, cols: nu
 }
 
 /** The words that open each program. */
-const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim', db: 'db', tasks: 'tasks', docker: 'docker', dockerui: 'docker' };
+const APP_WORDS: Record<string, AppKind> = { draw: 'draw', code: 'code', mail: 'mail', http: 'http', notes: 'notes', json: 'json', play: 'play', calc: 'calc', timer: 'timer', welcome: 'welcome', disk: 'disk', git: 'git', gitui: 'git', sim: 'sim', netsim: 'sim', db: 'db', tasks: 'tasks', docker: 'docker', dockerui: 'docker', diffview: 'diff', dv: 'diff' };
 
 /** Programs that open only when typed alone. With an argument the word is a normal command. */
 const BARE_ONLY = new Set(['mail', 'notes', 'http', 'calc', 'welcome', 'git', 'gitui', 'sim', 'netsim', 'tasks', 'docker', 'dockerui']);

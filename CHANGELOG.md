@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.23.0
+
+Diff viewer
+- `diffview A B` (or `dv A B`) compares two text files side by side, with line numbers, removed lines on the left and added lines on the right.
+- `diffview` alone shows what git sees changed: the working tree against HEAD, one file at a time. `diffview --staged` shows staged changes. `diffview REV` compares with a revision.
+- Keys: arrows scroll, `n` and `p` jump between changes, `[` and `]` switch file, `f` shows the whole file or folds long unchanged runs, left and right move sideways, the wheel scrolls.
+- In the plain prompt, `diffview` points to `diff A B` and `git diff`.
+
 ## 0.22.1
 
 Split view limits removed

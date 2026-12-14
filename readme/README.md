@@ -172,6 +172,15 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 
+## Diff viewer
+
+`diffview A B` (short form `dv`) compares two text files side by side. `diffview` alone shows what git sees changed.
+
+- `diffview` is the working tree against HEAD. `diffview --staged` shows staged changes. `diffview main` compares with a revision.
+- Removed lines sit on the left, added lines on the right, each with its line number.
+- `↑↓` scroll. `n` and `p` jump between changes. `[` and `]` switch file. `f` shows the whole file or folds long unchanged runs. `←→` move sideways.
+- Binary files, new files and renames get a note instead of lines.
+
 ## Split view
 
 Show two shells side by side. `Alt+S` splits or closes the split. Ctrl+K and the tab menu have the same action.
