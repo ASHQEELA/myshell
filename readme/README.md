@@ -170,6 +170,14 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 
+## Session restore
+
+myshell remembers your tabs between runs: their folders, their widths, the open tab and the mouse switch.
+
+- The first tab starts in the folder you launched from. The other tabs return to the folders they had.
+- A folder that is gone falls back to the first tab's folder.
+- The file is `~/.myshell/session.json`. Delete it, or set `MYSHELL_FRESH=1`, to start clean.
+
 ## Network simulator
 
 Type `sim` to open a small packet tracer. Build a network, configure it with Cisco-style commands and watch packets move.

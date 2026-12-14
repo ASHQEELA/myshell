@@ -4,6 +4,7 @@ import { App } from './App.js';
 import { Controller } from './controller.js';
 import { Engine } from './engine.js';
 import { Store } from './store.js';
+import { liveFolders, loadSession, SessionSaver } from './session.js';
 import { Tabs, tabLabel, type Session } from './tabs.js';
 
 const ENTER = '\x1b[?1049h\x1b[?25l';
@@ -119,8 +120,29 @@ async function main(): Promise<void> {
     return session;
   };
 
+  const saver = new SessionSaver(() => {
+    if (tabs.sessions.length === 0) return null; // keep the last saved tabs when the final tab closes
+    return {
+      tabs: tabs.sessions.map((s, i) => ({ cwd: s.store.get().cwd, width: tabs.widthOf(i) })),
+      active: tabs.active,
+      mouse: tabs.current().store.get().mouse,
+    };
+  });
+  const restore = process.env.MYSHELL_FRESH ? null : loadSession();
   try {
     await openTab();
+    if (restore) {
+      const saved = liveFolders(restore);
+      tabs.current().store.set({ mouse: saved.mouse });
+      for (const t of saved.tabs.slice(1)) {
+        try { const s = await openTab(t.cwd || tabs.sessions[0]?.store.get().cwd); s.store.set({ mouse: saved.mouse }); } catch { break; }
+      }
+      saved.tabs.forEach((t, i) => { if (tabs.sessions[i] && t.width) tabs.setWidth(i, t.width); });
+      tabs.go(Math.min(saved.active, tabs.sessions.length - 1));
+    }
+    tabs.subscribe(() => saver.poke());
+    saver.flush();
+    process.on('exit', () => saver.flush());
   } catch (err) {
     process.stderr.write(`myshell: could not start the engine: ${(err as Error).message}\n`);
     process.exit(1);

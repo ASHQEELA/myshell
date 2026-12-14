@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.20.0
+
+Session restore
+- myshell remembers your open tabs, their folders, their widths, the open tab and the mouse switch. It reads them back at the next start.
+- The first tab always starts in the folder you launched from. The other tabs return to their saved folders. A folder that is gone falls back to the first tab's folder.
+- The file is `~/.myshell/session.json`. Set `MYSHELL_FRESH=1` to start without it.
+
 ## 0.19.0
 
 Tab menu
