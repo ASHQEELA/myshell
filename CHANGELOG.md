@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.22.1
+
+Split view limits removed
+- The files, processes and schedule panels stay beside the two panes when the terminal is wide enough, as in a normal tab.
+- A program such as `code`, `git` or `calc` opens inside its own pane. The other pane keeps its shell. The program gets its own mouse clicks and the pane's width.
+- The split is saved in the session file and comes back at the next start.
+
 ## 0.22.0
 
 Split view

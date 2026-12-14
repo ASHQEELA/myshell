@@ -4,6 +4,7 @@ import { App } from './App.js';
 import { Controller } from './controller.js';
 import { Engine } from './engine.js';
 import { Store } from './store.js';
+import { computeLayout } from './layout.js';
 import { liveFolders, loadSession, SessionSaver } from './session.js';
 import { Tabs, type Session } from './tabs.js';
 
@@ -77,6 +78,15 @@ async function main(): Promise<void> {
     });
 
   /** Start one more shell. It begins in the folder of the tab you are in. */
+  // a tab in a split is only as wide as its pane
+  const paneColumns = (s: Session | null): number => {
+    const full = process.stdout.columns || 80;
+    if (!tabs.pair || !s || !tabs.pair.includes(s)) return full;
+    const lay = computeLayout(full, process.stdout.rows || 24, null);
+    const total = lay.tooSmall ? full : lay.panels.cmd?.width ?? full;
+    return tabs.pair[0] === s ? Math.floor(total / 2) : total - Math.floor(total / 2);
+  };
+
   const openTab = async (cwd?: string): Promise<Session> => {
     const engine = new Engine(command, process.env, cwd || undefined);
     const store = new Store();
@@ -87,7 +97,7 @@ async function main(): Promise<void> {
       if (tabs.remove(session) === 0) finish(code);
     };
     const controller = new Controller(store, {
-      engine, runInTerminal, columns: () => process.stdout.columns || 80, rows: () => process.stdout.rows || 24,
+      engine, runInTerminal, columns: () => paneColumns(session), rows: () => process.stdout.rows || 24,
       quit: closeTab, quitAll: () => finish(store.get().status), setMouse, copy: copyText,
       newTab: () => void openTab(store.get().cwd).catch(() => store.set({ message: { text: 'Could not open a tab.', tone: 'bad' } })),
       stepTab: (by) => tabs.step(by),
@@ -134,6 +144,7 @@ async function main(): Promise<void> {
       tabs: tabs.sessions.map((s, i) => ({ cwd: s.store.get().cwd, width: tabs.widthOf(i), ...(tabs.names.has(s) ? { name: tabs.names.get(s) as string } : {}) })),
       active: tabs.active,
       mouse: tabs.current().store.get().mouse,
+      ...(tabs.pair ? { split: [tabs.sessions.indexOf(tabs.pair[0]), tabs.sessions.indexOf(tabs.pair[1])] as [number, number] } : {}),
     };
   });
   const restore = process.env.MYSHELL_FRESH ? null : loadSession();
@@ -146,6 +157,11 @@ async function main(): Promise<void> {
         try { const s = await openTab(t.cwd || tabs.sessions[0]?.store.get().cwd); s.store.set({ mouse: saved.mouse }); } catch { break; }
       }
       saved.tabs.forEach((t, i) => { if (tabs.sessions[i] && t.width) tabs.setWidth(i, t.width); if (tabs.sessions[i] && t.name) tabs.rename(i, t.name); });
+      const sp = saved.split;
+      if (sp && tabs.sessions[sp[0]] && tabs.sessions[sp[1]]) {
+        tabs.go(sp[0]);
+        tabs.split(tabs.sessions[sp[1]] as Session);
+      }
       tabs.go(Math.min(saved.active, tabs.sessions.length - 1));
     }
     tabs.subscribe(() => saver.poke());

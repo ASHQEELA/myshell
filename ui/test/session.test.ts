@@ -30,6 +30,16 @@ describe('session file', () => {
     expect(s.active).toBe(1);
     expect(s.mouse).toBe(true);
   });
+  it('keeps a valid split and drops a bad one', () => {
+    const f = join(dir, 'session.json');
+    const base = { tabs: [{ cwd: 'a' }, { cwd: 'b' }, { cwd: 'c' }], active: 0 };
+    writeFileSync(f, JSON.stringify({ ...base, split: [0, 2] }));
+    expect(loadSession(f)!.split).toEqual([0, 2]);
+    for (const bad of [[0, 0], [0, 9], [-1, 1], 'x', [1]]) {
+      writeFileSync(f, JSON.stringify({ ...base, split: bad }));
+      expect(loadSession(f)!.split).toBeUndefined();
+    }
+  });
   it('blanks a folder that is gone', () => {
     const s = liveFolders({ tabs: [{ cwd: dir, width: 0 }, { cwd: join(dir, 'gone'), width: 9 }], active: 0, mouse: true });
     expect(s.tabs.map((t) => t.cwd)).toEqual([dir, '']);

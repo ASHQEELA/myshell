@@ -179,7 +179,9 @@ Show two shells side by side. `Alt+S` splits or closes the split. Ctrl+K and the
 - With one tab, a second tab opens in the same folder.
 - `Alt+Left` and `Alt+Right` swap between the panes. A click picks a pane and the wheel scrolls it.
 - Going to a tab outside the pair ends the split. The tabs stay open.
-- The files, processes and schedule panels hide while the view is split.
+- The files, processes and schedule panels stay beside the panes when the terminal is wide enough.
+- A program such as `code` or `calc` opens in its own pane. The other pane keeps its shell.
+- The split comes back at the next start.
 
 ## Session restore
 

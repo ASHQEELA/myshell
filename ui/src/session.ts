@@ -7,6 +7,8 @@ export interface SavedSession {
   tabs: Array<{ cwd: string; width: number; name?: string }>;
   active: number;
   mouse: boolean;
+  /** Indexes of the two tabs shown side by side, or absent. */
+  split?: [number, number];
 }
 
 export const sessionFile = (): string => join(process.env.MYSHELL_HOME || join(homedir(), '.myshell'), 'session.json');
@@ -22,7 +24,10 @@ export function loadSession(file = sessionFile()): SavedSession | null {
       .map((t) => ({ cwd: t.cwd, width: Number.isFinite(t.width) ? Math.max(0, Math.floor(t.width)) : 0, ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 30) } : {}) }));
     if (tabs.length === 0) return null;
     const active = Number.isInteger(raw.active) ? Math.min(Math.max(0, raw.active as number), tabs.length - 1) : 0;
-    return { tabs, active, mouse: raw.mouse !== false };
+    const sp = raw.split;
+    const split = Array.isArray(sp) && sp.length === 2 && sp.every((n) => Number.isInteger(n) && n >= 0 && n < tabs.length) && sp[0] !== sp[1]
+      ? ([sp[0], sp[1]] as [number, number]) : undefined;
+    return { tabs, active, mouse: raw.mouse !== false, ...(split ? { split } : {}) };
   } catch {
     return null;
   }
