@@ -5,7 +5,7 @@ import type { ProcInfo } from './protocol.js';
 import { rank } from './fuzzy.js';
 import { Store, type PaletteItem, type PanelName, type SortMode, type State, type Tone } from './store.js';
 import { quote } from './text.js';
-import { PALETTE_ACTIONS } from './palette.js';
+import { PALETTE_ACTIONS, TAB_MENU } from './palette.js';
 import type { App, AppHost, AppKind } from './apps/base.js';
 import { createApp } from './apps/registry.js';
 import { parseAppLine } from './apps/registry.js';
@@ -34,6 +34,8 @@ export interface Deps {
   stepTab?: (by: number) => void;
   /** Change the width of the open tab: by some columns, or 'fit' to follow the label. */
   tabWidth?: (by: number | 'fit') => void;
+  /** Tab menu actions: move the open tab, close the others, reset every width. */
+  tabOp?: (op: 'left' | 'right' | 'others' | 'reset') => void;
   /** Close every tab and leave. */
   quitAll?: () => void;
 }
@@ -660,6 +662,13 @@ export class Controller {
 
   private themeBefore = '';
 
+  /** The tab menu, opened by the dots on a tab. */
+  openTabMenu(): void {
+    const items = TAB_MENU.map(([label, value]): PaletteItem => ({ kind: 'action', label, value, hint: 'tab' }));
+    this.allItems = items;
+    this.store.set({ palette: { open: true, mode: 'tabs', query: '', items, index: 0 }, help: false });
+  }
+
   async openThemes(): Promise<void> {
     const names = ['default', 'ocean', 'forest', 'sunset', 'light', 'mono'];
     this.themeBefore = this.s.theme;
@@ -860,6 +869,10 @@ export class Controller {
     else if (id === 'tab-new') this.deps.newTab?.();
     else if (id === 'tab-next') this.deps.stepTab?.(1);
     else if (id === 'tab-prev') this.deps.stepTab?.(-1);
+    else if (id === 'tab-left') this.deps.tabOp?.('left');
+    else if (id === 'tab-right') this.deps.tabOp?.('right');
+    else if (id === 'tab-others') this.deps.tabOp?.('others');
+    else if (id === 'tab-reset') this.deps.tabOp?.('reset');
     else if (id === 'tab-wider') this.deps.tabWidth?.(4);
     else if (id === 'tab-narrower') this.deps.tabWidth?.(-4);
     else if (id === 'tab-fit') this.deps.tabWidth?.('fit');

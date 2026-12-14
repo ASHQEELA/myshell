@@ -159,13 +159,13 @@ Nine small programs open inside the screen. Type the name.
 
 These names replace other commands with the same name inside the screen, such as `play` from SoX. Use the full path to run those.
 
-## Tab width
+## Tabs
 
-Each tab is as wide as its folder name. You can set a fixed width, as in VS Code.
+Each tab ends with three dots. They show on the open tab and on the tab under the mouse.
 
+- Click the dots to open the tab menu. It has wider, narrower, fit to name, reset every width, move left, move right, new tab, close this tab and close the other tabs.
 - `Alt+W` makes the open tab 4 columns wider. `Alt+N` makes it 4 narrower. Width runs from 6 to 40.
-- Drag the right edge of a tab (its last two columns) and release where the tab should end.
-- Ctrl+K, then "Fit the tab to its name" goes back to automatic width.
+- Drag the last column of a tab, then release where the tab should end.
 - A name too long for its tab is cut with `…`. A short name is padded.
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)

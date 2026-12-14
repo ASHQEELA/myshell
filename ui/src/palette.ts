@@ -8,3 +8,10 @@ const ACTIONS: Array<[string, string]> = [
 ];
 
 export const PALETTE_ACTIONS: PaletteItem[] = ACTIONS.map(([label, value]) => ({ kind: 'action' as const, label, value, hint: 'action' }));
+
+/** The tab menu: [label, action id]. */
+export const TAB_MENU: Array<[string, string]> = [
+  ['Make the tab wider', 'tab-wider'], ['Make the tab narrower', 'tab-narrower'], ['Fit the tab to its name', 'tab-fit'],
+  ['Reset every tab width', 'tab-reset'], ['Move the tab left', 'tab-left'], ['Move the tab right', 'tab-right'],
+  ['New tab', 'tab-new'], ['Close this tab', 'quit'], ['Close the other tabs', 'tab-others'],
+];

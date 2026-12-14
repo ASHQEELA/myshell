@@ -53,7 +53,7 @@ export interface State {
   sched: { cron: CronTask[]; at: AtTask[]; log: string[]; index: number };
   git: { repo: boolean; error: string; branch: string; ahead: number; behind: number; files: GitFile[]; index: number;
          diff: string[]; diffFor: string; diffScroll: number; truncated: boolean };
-  palette: { open: boolean; mode: 'all' | 'history' | 'theme'; query: string; items: PaletteItem[]; index: number };
+  palette: { open: boolean; mode: 'all' | 'history' | 'theme' | 'tabs'; query: string; items: PaletteItem[]; index: number };
   env: { section: 'aliases' | 'vars' | 'funcs'; aliases: Array<{ name: string; value: string }>;
          vars: Array<{ name: string; value: string; exported: boolean }>; funcs: string[]; index: number };
   popup: { items: string[]; index: number; start: number; word: string } | null;

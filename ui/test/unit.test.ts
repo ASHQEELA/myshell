@@ -6,7 +6,7 @@ import { computeLayout, panelAt } from '../src/layout.js';
 import { Store } from '../src/store.js';
 import { pipHint } from '../src/hints.js';
 import { Tabs, type Session } from '../src/tabs.js';
-import { header, tabSpans } from '../src/components/panes.js';
+import { header, tabSpans, tabText } from '../src/components/panes.js';
 import { parseAnsi } from '../src/ansi.js';
 import { PALETTES, TEXT_ROLES, contrast, paletteFor } from '../src/theme.js';
 import { fuzzyScore, rank } from '../src/fuzzy.js';
@@ -524,8 +524,36 @@ describe('tabs', () => {
   });
   it('header spans match the labels', () => {
     const spans = tabSpans(['a', 'bb']);
-    expect(spans[0]![1] - spans[0]![0] + 1).toBe(5);
+    expect(spans[0]![1] - spans[0]![0] + 1).toBe(7);
     expect(spans[1]![0]).toBeGreaterThan(spans[0]![1]);
+  });
+  it('moves a tab, resets widths and tracks the hover', async () => {
+    const tabs = new Tabs();
+    const a = await make(); const b = await make();
+    tabs.add(a); tabs.add(b);
+    tabs.go(0);
+    tabs.move(1);
+    expect(tabs.sessions[1]).toBe(a);
+    expect(tabs.active).toBe(1);
+    tabs.move(1);
+    expect(tabs.active).toBe(1);
+    tabs.setWidth(0, 12); tabs.setWidth(1, 14);
+    tabs.resetWidths();
+    expect(tabs.widthOf(0) + tabs.widthOf(1)).toBe(0);
+    tabs.setHover(1);
+    expect(tabs.hover).toBe(1);
+  });
+  it('opens the tab menu with every tab action', async () => {
+    const a = await make();
+    a.controller.openTabMenu();
+    const pal = a.store.get().palette;
+    expect(pal.open && pal.mode).toBe('tabs');
+    expect(pal.items.map((i) => i.value)).toEqual(expect.arrayContaining(['tab-wider', 'tab-fit', 'tab-left', 'tab-right', 'tab-reset', 'tab-others', 'quit']));
+  });
+  it('shows the menu dots only on the open or hovered tab', () => {
+    expect(tabText(0, 'a', 0, false).endsWith('  ')).toBe(true);
+    expect(tabText(0, 'a', 0, true).endsWith('⋯ ')).toBe(true);
+    expect(cells(tabText(0, 'a', 0, true))).toBe(cells(tabText(0, 'a', 0, false)));
   });
   it('resizes a tab, clamps it and goes back to fit', async () => {
     const tabs = new Tabs();
@@ -544,8 +572,8 @@ describe('tabs', () => {
   it('draws a fixed width tab padded or cut', () => {
     expect(tabSpans(['a', 'bb'], [12, 0])[0]).toEqual([11, 22]);
     const text = (labels: string[], widths: number[]) => header(new Store().get(), PALETTES.default!, 100, { labels, active: 0, widths }).map((g) => g.t).join('');
-    expect(text(['one', 'two'], [12, 0])).toContain(' 1 one      ');
-    expect(text(['averyverylongname', 'two'], [8, 0])).toContain(' 1 aver… ');
+    expect(text(['one', 'two'], [12, 0])).toContain(' 1 one    ⋯ ');
+    expect(text(['averyverylongname', 'two'], [8, 0])).toContain(' 1 av…⋯ ');
   });
   it('shows tab labels only when there are several', async () => {
     const { store } = await setup();

@@ -20,6 +20,8 @@ export class Tabs {
   sessions: Session[] = [];
   active = 0;
   version = 0;
+  /** The tab under the mouse, or -1. */
+  hover = -1;
   /** Fixed width of each tab in columns. A tab with no entry is as wide as its label. */
   widths = new Map<Session, number>();
   private listeners = new Set<() => void>();
@@ -78,6 +80,27 @@ export class Tabs {
   resize(by: number, from: number): void {
     const cur = this.widthOf(this.active) || from;
     this.setWidth(this.active, cur + by);
+  }
+
+  setHover(index: number): void {
+    if (index === this.hover) return;
+    this.hover = index;
+    this.bump();
+  }
+
+  /** Swap the open tab with its neighbour. */
+  move(by: number): void {
+    const to = this.active + by;
+    if (to < 0 || to >= this.sessions.length) return;
+    const [s] = this.sessions.splice(this.active, 1);
+    this.sessions.splice(to, 0, s as Session);
+    this.active = to;
+    this.bump();
+  }
+
+  resetWidths(): void {
+    this.widths.clear();
+    this.bump();
   }
 
   go(index: number): void {

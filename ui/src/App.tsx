@@ -61,24 +61,30 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
       const text = String(data);
       const n = functionKey(text);
       if (n !== null) handleFunctionKey(controller, n);
+      const spansNow = (): Array<[number, number]> => tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get())), tabs.sessions.map((_, i) => tabs.widthOf(i)));
+      const tabAt = (col: number): number => spansNow().findIndex(([a, b]) => col >= a && col <= b);
       for (const m of text.matchAll(/\x1b\[<0;(\d+);1([Mm])/g)) {
         const col = Number(m[1]);
-        const spans = tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get())), tabs.sessions.map((_, i) => tabs.widthOf(i)));
+        const at = tabAt(col);
         if (m[2] === 'M') {
           dragTab.current = null;
-          spans.forEach(([a, b], i) => {
-            if (col >= a && col <= b) {
-              tabs.go(i);
-              if (col >= b - 1) dragTab.current = { index: i, start: a }; // the right edge grabs the tab
-            }
-          });
+          if (at < 0) continue;
+          const [a, b] = spansNow()[at] as [number, number];
+          tabs.go(at);
+          if (col === b) dragTab.current = { index: at, start: a }; // the last column grabs the tab
+          else if (col >= b - 2) controller.openTabMenu(); // the dots open the tab menu
         } else if (dragTab.current) {
           const { index, start } = dragTab.current;
           dragTab.current = null;
           if (col > start) tabs.setWidth(index, col - start + 1);
         }
       }
+      // moving the mouse over the header shows the dots of the tab under it
+      for (const m of text.matchAll(/\x1b\[<(3[2-9]|[4-6]\d);(\d+);(\d+)M/g)) {
+        if (m[1] === '35') tabs.setHover(Number(m[3]) === 1 ? tabAt(Number(m[2])) : -1);
+      }
       for (const m of text.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
+        if (Number(m[1]) >= 32 && Number(m[1]) < 64) continue; // motion, not a click or a wheel turn
         void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]), m[4] === 'm');
       }
     };
@@ -127,7 +133,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   const bar = (row: Row): Row => fitRow(row, cols, { t: ' ', bg: p.appBg });
   return (
     <Box flexDirection="column" width={cols} height={rows}>
-      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active, widths: tabs.sessions.map((_, i) => tabs.widthOf(i)) }))} />
+      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active, widths: tabs.sessions.map((_, i) => tabs.widthOf(i)), hover: tabs.hover }))} />
       <Box flexDirection="row" width={cols} height={rows - 2}>
         {app ? (
           <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />

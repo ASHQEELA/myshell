@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   let finished = false;
 
   const setMouse = (on: boolean): void => {
-    process.stdout.write(on ? '\x1b[?1000h\x1b[?1006h' : '\x1b[?1006l\x1b[?1000l');
+    process.stdout.write(on ? '\x1b[?1000h\x1b[?1003h\x1b[?1006h' : '\x1b[?1006l\x1b[?1003l\x1b[?1000l');
   };
   const draw = (): void => {
     process.stdout.write(ENTER);
@@ -90,6 +90,12 @@ async function main(): Promise<void> {
       quit: closeTab, quitAll: () => finish(store.get().status), setMouse, copy: copyText,
       newTab: () => void openTab(store.get().cwd).catch(() => store.set({ message: { text: 'Could not open a tab.', tone: 'bad' } })),
       stepTab: (by) => tabs.step(by),
+      tabOp: (op) => {
+        if (op === 'left') tabs.move(-1);
+        else if (op === 'right') tabs.move(1);
+        else if (op === 'reset') tabs.resetWidths();
+        else for (const s of [...tabs.sessions]) if (s !== tabs.current()) s.close();
+      },
       tabWidth: (by) => {
         if (by === 'fit') tabs.setWidth(tabs.active, 0);
         else tabs.resize(by, tabs.sessions[tabs.active] ? ` ${tabs.active + 1} ${tabLabel(tabs.current().store.get())} `.length : 12);

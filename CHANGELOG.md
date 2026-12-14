@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.19.0
+
+Tab menu
+- Each tab ends with a menu button, three dots. It shows on the open tab and on the tab under the mouse.
+- Click the dots for the tab menu: wider, narrower, fit to name, reset every width, move left, move right, new tab, close, close the others.
+- The right edge for dragging a tab to a new width is now the last column of the tab. The dots sit just left of it.
+- Mouse movement over the tab bar is tracked so the dots show on hover.
+
 ## 0.18.3
 
 Refactor, no change in behavior
