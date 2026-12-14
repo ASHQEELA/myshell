@@ -22,6 +22,8 @@ export class Tabs {
   version = 0;
   /** Names the person gave tabs. A tab with no entry is named after its folder. */
   names = new Map<Session, string>();
+  /** Two tabs shown side by side, left then right. The open tab is always one of them. */
+  pair: [Session, Session] | null = null;
   /** The tab under the mouse, or -1. */
   hover = -1;
   /** Fixed width of each tab in columns. A tab with no entry is as wide as its label. */
@@ -59,6 +61,7 @@ export class Tabs {
     this.unsubs.delete(s);
     this.widths.delete(s);
     this.names.delete(s);
+    if (this.pair?.includes(s)) this.pair = null;
     this.sessions.splice(at, 1);
     if (this.active > at || this.active >= this.sessions.length) this.active = Math.max(0, this.active - 1);
     this.bump();
@@ -135,10 +138,30 @@ export class Tabs {
   go(index: number): void {
     if (index < 0 || index >= this.sessions.length) return;
     this.active = index;
+    if (this.pair && !this.pair.includes(this.sessions[index] as Session)) this.pair = null; // leaving the pair ends the split
+    this.bump();
+  }
+
+  /** Show the open tab and another tab side by side. With one tab only, the caller opens a second first. */
+  split(other: Session): void {
+    const cur = this.current();
+    if (other === cur) return;
+    this.pair = this.sessions.indexOf(cur) < this.sessions.indexOf(other) ? [cur, other] : [other, cur];
+    this.bump();
+  }
+
+  unsplit(): void {
+    if (!this.pair) return;
+    this.pair = null;
     this.bump();
   }
 
   step(by: number): void {
+    if (this.pair) { // in a split, the arrows swap between the two panes
+      const other = this.pair[0] === this.current() ? this.pair[1] : this.pair[0];
+      this.go(this.sessions.indexOf(other));
+      return;
+    }
     const n = this.sessions.length;
     if (n > 1) this.go((this.active + by + n) % n);
   }

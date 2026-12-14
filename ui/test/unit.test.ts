@@ -578,6 +578,25 @@ describe('tabs', () => {
     expect(seen).toEqual(['cur2']);
     expect(a.store.get().palette.open).toBe(false);
   });
+  it('splits two tabs, swaps panes with the arrows and ends the split when you leave', async () => {
+    const tabs = new Tabs();
+    const a = await make(); const b = await make(); const c = await make();
+    tabs.add(a); tabs.add(b); tabs.add(c);
+    tabs.go(1);
+    tabs.split(c);
+    expect(tabs.pair).toEqual([b, c]);
+    tabs.step(1);
+    expect(tabs.current()).toBe(c);
+    tabs.step(1);
+    expect(tabs.current()).toBe(b);
+    expect(tabs.pair).not.toBeNull();
+    tabs.go(0);
+    expect(tabs.pair).toBeNull();
+    tabs.go(1); tabs.split(a);
+    expect(tabs.pair).toEqual([a, b]);
+    tabs.remove(a);
+    expect(tabs.pair).toBeNull();
+  });
   it('shows the menu dots only on the open or hovered tab', () => {
     expect(tabText(0, 'a', 0, false).endsWith('  ')).toBe(true);
     expect(tabText(0, 'a', 0, true).endsWith('⋯ ')).toBe(true);

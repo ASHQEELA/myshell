@@ -2,6 +2,15 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.22.0
+
+Split view
+- `Alt+S`, Ctrl+K or the tab menu: "Split the view or close the split". Two tabs show side by side, each with its own commands and output.
+- With one tab, the split opens a second tab in the same folder.
+- `Alt+Left` and `Alt+Right` swap between the two panes. A click picks a pane and the wheel scrolls it.
+- Going to a tab outside the pair, or closing one of the two, ends the split. The tabs stay open.
+- The side panels (files, processes, schedule) hide while the view is split.
+
 ## 0.21.0
 
 Tab actions

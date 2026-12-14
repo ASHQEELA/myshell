@@ -91,6 +91,18 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
       }
       for (const m of text.matchAll(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g)) {
         if (Number(m[1]) >= 32 && Number(m[1]) < 64) continue; // motion, not a click or a wheel turn
+        const cur = tabs.current();
+        if (tabs.pair && !cur.controller.app && !cur.store.get().palette.open && !cur.store.get().zoom) {
+          // two panes side by side: a click picks the pane, the wheel scrolls it
+          const x = Number(m[2]), y = Number(m[3]), button = Number(m[1]);
+          if (y < 2 || y > (stdout.rows || 24) - 1) continue;
+          const pane = x <= Math.floor((stdout.columns || 80) / 2) ? 0 : 1;
+          const target = tabs.pair[pane];
+          if (button === 0 && m[4] === 'M') tabs.go(tabs.sessions.indexOf(target));
+          else if (button === 64) target.controller.scrollBy(3);
+          else if (button === 65) target.controller.scrollBy(-3);
+          continue;
+        }
         void controller.mouse(Number(m[2]), Number(m[3]), Number(m[1]), m[4] === 'm');
       }
     };
@@ -145,7 +157,17 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
           <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />
         ) : s.palette.open ? (
           <RowsView width={cols} rows={frame(paletteRows(s, p, cols - 2, rows - 4), cols, rows - 2, s.palette.mode === 'history' ? 'History' : s.palette.mode === 'theme' ? 'Theme' : 'Search', true, p, 'Enter use  Esc close')} />
-        ) : s.zoom ? blocks[s.zoom] : (
+        ) : s.zoom ? blocks[s.zoom] : tabs.pair ? (
+          <>
+            {tabs.pair.map((sess, k) => {
+              const w = k === 0 ? Math.floor(cols / 2) : cols - Math.floor(cols / 2);
+              const idx = tabs.sessions.indexOf(sess);
+              const st = sess.store.get();
+              const on = sess === tabs.current();
+              return <RowsView key={k} width={w} rows={frame(commandRows(st, sess.controller, paletteFor(st.theme), w - 2, rows - 4, on, tick), w, rows - 2, `${idx + 1} ${tabs.labelOf(idx)}`, on, p, st.running ? 'running' : '')} />;
+            })}
+          </>
+        ) : (
           <>
             {blocks.files}
             {blocks.cmd}

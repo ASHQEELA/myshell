@@ -172,6 +172,15 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 
+## Split view
+
+Show two shells side by side. `Alt+S` splits or closes the split. Ctrl+K and the tab menu have the same action.
+
+- With one tab, a second tab opens in the same folder.
+- `Alt+Left` and `Alt+Right` swap between the panes. A click picks a pane and the wheel scrolls it.
+- Going to a tab outside the pair ends the split. The tabs stay open.
+- The files, processes and schedule panels hide while the view is split.
+
 ## Session restore
 
 myshell remembers your tabs between runs: their folders, their widths, the open tab and the mouse switch.

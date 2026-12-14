@@ -93,6 +93,13 @@ async function main(): Promise<void> {
       stepTab: (by) => tabs.step(by),
       tabName: (name) => { if (name === undefined) return tabs.labelOf(tabs.active); tabs.rename(tabs.active, name); return name; },
       tabOp: (op) => {
+        if (op === 'split') {
+          if (tabs.pair) { tabs.unsplit(); return; }
+          const other = tabs.sessions[tabs.active + 1] ?? tabs.sessions[tabs.active - 1];
+          if (other) tabs.split(other);
+          else void openTab(store.get().cwd).then((s) => { tabs.go(tabs.sessions.indexOf(session as Session)); tabs.split(s); }).catch(() => undefined);
+          return;
+        }
         if (op === 'left') tabs.move(-1);
         else if (op === 'right') tabs.move(1);
         else if (op === 'reset') tabs.resetWidths();

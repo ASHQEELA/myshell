@@ -37,7 +37,7 @@ export interface Deps {
   /** The open tab's name, or set it when given a name. */
   tabName?: (name?: string) => string;
   /** Tab menu actions: move the open tab, close the others, reset every width. */
-  tabOp?: (op: 'left' | 'right' | 'others' | 'reset') => void;
+  tabOp?: (op: 'left' | 'right' | 'others' | 'reset' | 'split') => void;
   /** Close every tab and leave. */
   quitAll?: () => void;
 }
@@ -883,6 +883,7 @@ export class Controller {
     else if (id === 'tab-next') this.deps.stepTab?.(1);
     else if (id === 'tab-prev') this.deps.stepTab?.(-1);
     else if (id === 'tab-rename') this.openRename();
+    else if (id === 'tab-split') this.deps.tabOp?.('split');
     else if (id === 'tab-left') this.deps.tabOp?.('left');
     else if (id === 'tab-right') this.deps.tabOp?.('right');
     else if (id === 'tab-others') this.deps.tabOp?.('others');
