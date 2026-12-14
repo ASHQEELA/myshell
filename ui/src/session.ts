@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 /** What myshell remembers between runs: the open tabs, their widths, the open tab and the mouse switch. */
 export interface SavedSession {
-  tabs: Array<{ cwd: string; width: number }>;
+  tabs: Array<{ cwd: string; width: number; name?: string }>;
   active: number;
   mouse: boolean;
 }
@@ -17,9 +17,9 @@ export function loadSession(file = sessionFile()): SavedSession | null {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<SavedSession>;
     if (!Array.isArray(raw.tabs)) return null;
     const tabs = raw.tabs
-      .filter((t): t is { cwd: string; width: number } => !!t && typeof t.cwd === 'string')
+      .filter((t): t is { cwd: string; width: number; name?: string } => !!t && typeof t.cwd === 'string')
       .slice(0, 12)
-      .map((t) => ({ cwd: t.cwd, width: Number.isFinite(t.width) ? Math.max(0, Math.floor(t.width)) : 0 }));
+      .map((t) => ({ cwd: t.cwd, width: Number.isFinite(t.width) ? Math.max(0, Math.floor(t.width)) : 0, ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 30) } : {}) }));
     if (tabs.length === 0) return null;
     const active = Number.isInteger(raw.active) ? Math.min(Math.max(0, raw.active as number), tabs.length - 1) : 0;
     return { tabs, active, mouse: raw.mouse !== false };

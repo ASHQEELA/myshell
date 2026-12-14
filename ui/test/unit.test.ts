@@ -5,7 +5,7 @@ import { functionKey, handleKey, isMouseReport } from '../src/keys.js';
 import { computeLayout, panelAt } from '../src/layout.js';
 import { Store } from '../src/store.js';
 import { pipHint } from '../src/hints.js';
-import { Tabs, type Session } from '../src/tabs.js';
+import { Tabs, tabLabel, type Session } from '../src/tabs.js';
 import { header, tabSpans, tabText } from '../src/components/panes.js';
 import { parseAnsi } from '../src/ansi.js';
 import { PALETTES, TEXT_ROLES, contrast, paletteFor } from '../src/theme.js';
@@ -549,6 +549,34 @@ describe('tabs', () => {
     const pal = a.store.get().palette;
     expect(pal.open && pal.mode).toBe('tabs');
     expect(pal.items.map((i) => i.value)).toEqual(expect.arrayContaining(['tab-wider', 'tab-fit', 'tab-left', 'tab-right', 'tab-reset', 'tab-others', 'quit']));
+  });
+  it('renames a tab and drags it to a new place', async () => {
+    const tabs = new Tabs();
+    const a = await make(); const b = await make(); const c = await make();
+    tabs.add(a); tabs.add(b); tabs.add(c);
+    tabs.rename(1, '  api   server  ');
+    expect(tabs.labelOf(1)).toBe('api server');
+    tabs.rename(1, '');
+    expect(tabs.labelOf(1)).toBe(tabLabel(b.store.get()));
+    tabs.rename(0, 'x'.repeat(50));
+    expect(tabs.labelOf(0)).toHaveLength(30);
+    tabs.go(0);
+    tabs.moveTo(0, 2);
+    expect(tabs.sessions.map((s) => s)).toEqual([b, c, a]);
+    expect(tabs.active).toBe(2);
+    tabs.moveTo(5, 0);
+    expect(tabs.sessions[0]).toBe(b);
+  });
+  it('opens the rename box with the current name', async () => {
+    const a = await make();
+    const seen: string[] = [];
+    (a.controller as unknown as { deps: { tabName?: (n?: string) => string } }).deps.tabName = (n) => { if (n !== undefined) seen.push(n); return 'cur'; };
+    a.controller.openRename();
+    expect(a.store.get().palette).toMatchObject({ open: true, mode: 'rename', query: 'cur' });
+    a.controller.paletteType('2');
+    await a.controller.paletteChoose();
+    expect(seen).toEqual(['cur2']);
+    expect(a.store.get().palette.open).toBe(false);
   });
   it('shows the menu dots only on the open or hovered tab', () => {
     expect(tabText(0, 'a', 0, false).endsWith('  ')).toBe(true);

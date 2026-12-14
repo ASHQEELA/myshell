@@ -5,7 +5,7 @@ import { Controller } from './controller.js';
 import { Engine } from './engine.js';
 import { Store } from './store.js';
 import { liveFolders, loadSession, SessionSaver } from './session.js';
-import { Tabs, tabLabel, type Session } from './tabs.js';
+import { Tabs, type Session } from './tabs.js';
 
 const ENTER = '\x1b[?1049h\x1b[?25l';
 const LEAVE = '\x1b[?25h\x1b[?1049l';
@@ -91,6 +91,7 @@ async function main(): Promise<void> {
       quit: closeTab, quitAll: () => finish(store.get().status), setMouse, copy: copyText,
       newTab: () => void openTab(store.get().cwd).catch(() => store.set({ message: { text: 'Could not open a tab.', tone: 'bad' } })),
       stepTab: (by) => tabs.step(by),
+      tabName: (name) => { if (name === undefined) return tabs.labelOf(tabs.active); tabs.rename(tabs.active, name); return name; },
       tabOp: (op) => {
         if (op === 'left') tabs.move(-1);
         else if (op === 'right') tabs.move(1);
@@ -99,7 +100,7 @@ async function main(): Promise<void> {
       },
       tabWidth: (by) => {
         if (by === 'fit') tabs.setWidth(tabs.active, 0);
-        else tabs.resize(by, tabs.sessions[tabs.active] ? ` ${tabs.active + 1} ${tabLabel(tabs.current().store.get())} `.length : 12);
+        else tabs.resize(by, tabs.sessions[tabs.active] ? ` ${tabs.active + 1} ${tabs.labelOf(tabs.active)} `.length : 12);
       },
     });
     session = { store, controller, close: () => engine.close() };
@@ -123,7 +124,7 @@ async function main(): Promise<void> {
   const saver = new SessionSaver(() => {
     if (tabs.sessions.length === 0) return null; // keep the last saved tabs when the final tab closes
     return {
-      tabs: tabs.sessions.map((s, i) => ({ cwd: s.store.get().cwd, width: tabs.widthOf(i) })),
+      tabs: tabs.sessions.map((s, i) => ({ cwd: s.store.get().cwd, width: tabs.widthOf(i), ...(tabs.names.has(s) ? { name: tabs.names.get(s) as string } : {}) })),
       active: tabs.active,
       mouse: tabs.current().store.get().mouse,
     };
@@ -137,7 +138,7 @@ async function main(): Promise<void> {
       for (const t of saved.tabs.slice(1)) {
         try { const s = await openTab(t.cwd || tabs.sessions[0]?.store.get().cwd); s.store.set({ mouse: saved.mouse }); } catch { break; }
       }
-      saved.tabs.forEach((t, i) => { if (tabs.sessions[i] && t.width) tabs.setWidth(i, t.width); });
+      saved.tabs.forEach((t, i) => { if (tabs.sessions[i] && t.width) tabs.setWidth(i, t.width); if (tabs.sessions[i] && t.name) tabs.rename(i, t.name); });
       tabs.go(Math.min(saved.active, tabs.sessions.length - 1));
     }
     tabs.subscribe(() => saver.poke());

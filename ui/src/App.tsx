@@ -6,7 +6,7 @@ import { paletteFor } from './theme.js';
 import { fitRow, type Row } from './text.js';
 import { RowsView, RowView, frame } from './components/rows.js';
 import { appFooter, commandRows, fileRows, footer, envRows, gitRows, header, helpRows, paletteRows, procRows, schedRows, tabSpans } from './components/panes.js';
-import { tabLabel, type Tabs } from './tabs.js';
+import type { Tabs } from './tabs.js';
 
 export function App({ tabs }: { tabs: Tabs }): ReactElement {
   useSyncExternalStore(tabs.subscribe, tabs.getVersion);
@@ -54,14 +54,14 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   }, [s.running]);
 
   // Ink drops function keys, so read the raw data it also publishes
-  const dragTab = useRef<{ index: number; start: number } | null>(null);
+  const dragTab = useRef<{ index: number; start: number; mode: 'size' | 'move' } | null>(null);
   const { internal_eventEmitter: raw } = useStdin();
   useEffect(() => {
     const onRaw = (data: unknown): void => {
       const text = String(data);
       const n = functionKey(text);
       if (n !== null) handleFunctionKey(controller, n);
-      const spansNow = (): Array<[number, number]> => tabSpans(tabs.sessions.map((x) => tabLabel(x.store.get())), tabs.sessions.map((_, i) => tabs.widthOf(i)));
+      const spansNow = (): Array<[number, number]> => tabSpans(tabs.sessions.map((_, i) => tabs.labelOf(i)), tabs.sessions.map((_, i) => tabs.widthOf(i)));
       const tabAt = (col: number): number => spansNow().findIndex(([a, b]) => col >= a && col <= b);
       for (const m of text.matchAll(/\x1b\[<0;(\d+);1([Mm])/g)) {
         const col = Number(m[1]);
@@ -71,13 +71,19 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
           if (at < 0) continue;
           const [a, b] = spansNow()[at] as [number, number];
           tabs.go(at);
-          if (col === b) dragTab.current = { index: at, start: a }; // the last column grabs the tab
+          if (col === b) dragTab.current = { index: at, start: a, mode: 'size' }; // the last column grabs the tab
           else if (col >= b - 2) controller.openTabMenu(); // the dots open the tab menu
+          else dragTab.current = { index: at, start: a, mode: 'move' }; // the body drags the tab to a new place
         } else if (dragTab.current) {
-          const { index, start } = dragTab.current;
+          const { index, start, mode } = dragTab.current;
           dragTab.current = null;
-          if (col > start) tabs.setWidth(index, col - start + 1);
+          if (mode === 'size') { if (col > start) tabs.setWidth(index, col - start + 1); }
+          else { const to = tabAt(col); if (to >= 0) tabs.moveTo(index, to); }
         }
+      }
+      for (const m of text.matchAll(/\x1b\[<1;(\d+);1M/g)) { // a middle click closes a tab
+        const at = tabAt(Number(m[1]));
+        if (at >= 0 && tabs.sessions.length > 1) tabs.sessions[at]?.close();
       }
       // moving the mouse over the header shows the dots of the tab under it
       for (const m of text.matchAll(/\x1b\[<(3[2-9]|[4-6]\d);(\d+);(\d+)M/g)) {
@@ -133,7 +139,7 @@ export function App({ tabs }: { tabs: Tabs }): ReactElement {
   const bar = (row: Row): Row => fitRow(row, cols, { t: ' ', bg: p.appBg });
   return (
     <Box flexDirection="column" width={cols} height={rows}>
-      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((x) => tabLabel(x.store.get())), active: tabs.active, widths: tabs.sessions.map((_, i) => tabs.widthOf(i)), hover: tabs.hover }))} />
+      <RowView row={bar(header(s, p, cols, { labels: tabs.sessions.map((_, i) => tabs.labelOf(i)), active: tabs.active, widths: tabs.sessions.map((_, i) => tabs.widthOf(i)), hover: tabs.hover }))} />
       <Box flexDirection="row" width={cols} height={rows - 2}>
         {app ? (
           <RowsView width={cols} rows={frame(app.rows(p, cols - 2, rows - 4), cols, rows - 2, app.title(), true, p, app.hint())} />

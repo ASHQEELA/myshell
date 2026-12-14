@@ -20,6 +20,8 @@ export class Tabs {
   sessions: Session[] = [];
   active = 0;
   version = 0;
+  /** Names the person gave tabs. A tab with no entry is named after its folder. */
+  names = new Map<Session, string>();
   /** The tab under the mouse, or -1. */
   hover = -1;
   /** Fixed width of each tab in columns. A tab with no entry is as wide as its label. */
@@ -56,6 +58,7 @@ export class Tabs {
     this.unsubs.get(s)?.();
     this.unsubs.delete(s);
     this.widths.delete(s);
+    this.names.delete(s);
     this.sessions.splice(at, 1);
     if (this.active > at || this.active >= this.sessions.length) this.active = Math.max(0, this.active - 1);
     this.bump();
@@ -85,6 +88,32 @@ export class Tabs {
   setHover(index: number): void {
     if (index === this.hover) return;
     this.hover = index;
+    this.bump();
+  }
+
+  labelOf(index: number): string {
+    const s = this.sessions[index];
+    return s ? this.names.get(s) ?? tabLabel(s.store.get()) : '';
+  }
+
+  /** Name the tab at an index. An empty name goes back to the folder name. */
+  rename(index: number, name: string): void {
+    const s = this.sessions[index];
+    if (!s) return;
+    const clean = name.replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (clean) this.names.set(s, clean);
+    else this.names.delete(s);
+    this.bump();
+  }
+
+  /** Drag a tab to a new place. The tab you moved stays the open one. */
+  moveTo(from: number, to: number): void {
+    const n = this.sessions.length;
+    if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
+    const open = this.sessions[this.active];
+    const [s] = this.sessions.splice(from, 1);
+    this.sessions.splice(to, 0, s as Session);
+    this.active = Math.max(0, this.sessions.indexOf(open as Session));
     this.bump();
   }
 

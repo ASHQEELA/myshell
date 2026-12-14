@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.21.0
+
+Tab actions
+- Rename a tab: Ctrl+K or the tab menu, "Rename the tab". An empty name goes back to the folder name. Names come back at the next start.
+- Drag a tab by its name onto another tab to move it there.
+- Middle click a tab to close it.
+
 ## 0.20.0
 
 Session restore

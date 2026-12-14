@@ -339,14 +339,15 @@ export function paletteRows(s: State, p: Palette, width: number, height: number)
   const bg = p.panelBg;
   const pal = s.palette;
   const rows: Row[] = [[
-    { t: pal.mode === 'history' ? 'history ' : 'search ', c: p.muted, bg },
+    { t: pal.mode === 'history' ? 'history ' : pal.mode === 'rename' ? 'tab name ' : 'search ', c: p.muted, bg },
     { t: '❯ ', c: p.accent, bg, b: true },
     { t: pal.query, c: p.text, bg },
     { t: ' ', c: p.panelBg, bg: p.accent },
   ]];
   const room = Math.max(1, height - 1);
   const top = Math.max(0, Math.min(pal.index - Math.floor(room / 2), pal.items.length - room));
-  if (!pal.items.length) rows.push([{ t: 'No match.', c: p.muted, bg }]);
+  if (pal.mode === 'rename') rows.push([{ t: 'Enter to save. An empty name uses the folder name.', c: p.muted, bg }]);
+  else if (!pal.items.length) rows.push([{ t: 'No match.', c: p.muted, bg }]);
   pal.items.slice(top, top + room).forEach((it, i) => {
     const sel = top + i === pal.index;
     const rowBg = sel ? p.selectBg : bg;

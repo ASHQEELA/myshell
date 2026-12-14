@@ -167,6 +167,8 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 - `Alt+W` makes the open tab 4 columns wider. `Alt+N` makes it 4 narrower. Width runs from 6 to 40.
 - Drag the last column of a tab, then release where the tab should end.
 - A name too long for its tab is cut with `…`. A short name is padded.
+- Rename a tab from Ctrl+K or the tab menu. The name comes back at the next start.
+- Drag a tab by its name onto another tab to move it. Middle click a tab to close it.
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 

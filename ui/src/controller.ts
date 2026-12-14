@@ -34,6 +34,8 @@ export interface Deps {
   stepTab?: (by: number) => void;
   /** Change the width of the open tab: by some columns, or 'fit' to follow the label. */
   tabWidth?: (by: number | 'fit') => void;
+  /** The open tab's name, or set it when given a name. */
+  tabName?: (name?: string) => string;
   /** Tab menu actions: move the open tab, close the others, reset every width. */
   tabOp?: (op: 'left' | 'right' | 'others' | 'reset') => void;
   /** Close every tab and leave. */
@@ -669,6 +671,11 @@ export class Controller {
     this.store.set({ palette: { open: true, mode: 'tabs', query: '', items, index: 0 }, help: false });
   }
 
+  openRename(): void {
+    this.allItems = [];
+    this.store.set({ palette: { open: true, mode: 'rename', query: this.deps.tabName?.() ?? '', items: [], index: 0 }, help: false });
+  }
+
   async openThemes(): Promise<void> {
     const names = ['default', 'ocean', 'forest', 'sunset', 'light', 'mono'];
     this.themeBefore = this.s.theme;
@@ -836,6 +843,12 @@ export class Controller {
   async paletteChoose(): Promise<void> {
     const item = this.s.palette.items[this.s.palette.index];
     const themes = this.s.palette.mode === 'theme';
+    if (this.s.palette.mode === 'rename') {
+      const name = this.s.palette.query;
+      this.closePalette(false);
+      this.deps.tabName?.(name);
+      return;
+    }
     this.closePalette(false);
     if (!item) return;
     if (themes) {
@@ -869,6 +882,7 @@ export class Controller {
     else if (id === 'tab-new') this.deps.newTab?.();
     else if (id === 'tab-next') this.deps.stepTab?.(1);
     else if (id === 'tab-prev') this.deps.stepTab?.(-1);
+    else if (id === 'tab-rename') this.openRename();
     else if (id === 'tab-left') this.deps.tabOp?.('left');
     else if (id === 'tab-right') this.deps.tabOp?.('right');
     else if (id === 'tab-others') this.deps.tabOp?.('others');
