@@ -2,6 +2,14 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.25.0
+
+Simulator: packet list, export and import
+- `t` lists every frame of the last ping or traceroute: who sent it to whom and what it was. The list scrolls.
+- `f` exports the map to a file you can share. An existing file is never overwritten.
+- `i` imports a map from such a file. The map you had is kept as the last one.
+- Traceroute was already in the simulator: `tracert HOST` on a PC and `traceroute HOST` on a router.
+
 ## 0.24.0
 
 Markdown preview in `code`

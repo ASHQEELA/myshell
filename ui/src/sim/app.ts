@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { KeyEvent } from '../keys.js';
@@ -8,7 +9,7 @@ import { Cli } from './cli.js';
 import { Sim, isHost, shortIface, type Device, type SimEvent } from './engine.js';
 import { EXAMPLES } from './examples.js';
 import { fmtIp, maskLen } from './net.js';
-import { errorText, type App, type AppHost } from '../apps/base.js';
+import { errorText, resolvePath, type App, type AppHost } from '../apps/base.js';
 
 const CW = 16; // a grid cell is 16 columns wide and 5 rows high
 const CH = 6;
@@ -32,7 +33,7 @@ export class NetSimApp implements App {
   pending: Pending = null;
   prompt: { label: string; value: string; run: (v: string) => void } | null = null;
   menu: { title: string; items: Array<{ label: string; run: () => void }>; sel: number } | null = null;
-  popup: { title: string; lines: string[] } | null = null;
+  popup: { title: string; lines: string[]; scroll?: number } | null = null;
   msg: { text: string; tone: Tone } = { text: '', tone: 'muted' };
   step = -1; // the event being shown. -1 when not stepping
   session: Session | null = null;
@@ -53,10 +54,10 @@ export class NetSimApp implements App {
     if (this.session) return [['Enter', 'run'], ['Tab', 'complete'], ['?', 'help'], ['↑↓', 'history'], ['Esc', 'back to map']];
     if (this.prompt) return [['Enter', 'ok'], ['Esc', 'cancel']];
     if (this.menu) return [['↑↓', 'pick'], ['Enter', 'open'], ['Esc', 'cancel']];
-    if (this.popup) return [['Esc', 'close']];
+    if (this.popup) return [['↑↓', 'scroll'], ['Esc', 'close']];
     if (this.step >= 0) return [['← →', 'step'], ['Esc', 'stop stepping']];
     if (this.pending) return [['Enter', 'choose here'], ['Esc', 'cancel']];
-    return [['arrows', 'move'], ['a', 'add'], ['Enter', 'open'], ['l', 'link'], ['p', 'ping'], ['e', 'packets'], ['m', 'move'], ['x', 'delete'], ['o', 'labs'], ['g', 'goal'], ['?', 'help'], ['Esc', 'leave']];
+    return [['arrows', 'move'], ['a', 'add'], ['Enter', 'open'], ['l', 'link'], ['p', 'ping'], ['e', 'step'], ['t', 'packet list'], ['f', 'export'], ['i', 'import'], ['m', 'move'], ['x', 'delete'], ['o', 'labs'], ['g', 'goal'], ['?', 'help'], ['Esc', 'leave']];
   }
 
   // ---- saving
@@ -80,6 +81,37 @@ export class NetSimApp implements App {
       this.afterLoad(name);
       return true;
     } catch (e) { this.say(`Could not open ${name}: ${errorText(e)}`, 'bad'); return false; }
+  }
+
+  /** Write the map to a file you can share. An existing file is never overwritten. */
+  exportTo(path: string): void {
+    const v = path.trim();
+    if (!v) { this.say('Type a file name.', 'warn'); return; }
+    const full = resolvePath(this.host.cwd(), v);
+    if (existsSync(full)) { this.say(`${v} already exists. Pick another name.`, 'bad'); return; }
+    try {
+      writeFileSync(full, JSON.stringify({ lab: this.lab, ...(this.sim.toJSON() as object) }, null, 2), 'utf8');
+      this.say(`Exported to ${v}.`, 'ok');
+    } catch (e) { this.say(`Could not export: ${errorText(e)}`, 'bad'); }
+  }
+
+  /** Open a map from a file made by export. The map you had is saved first as the last one. */
+  importFrom(path: string): void {
+    const v = path.trim();
+    if (!v) { this.say('Type a file name.', 'warn'); return; }
+    const full = resolvePath(this.host.cwd(), v);
+    if (!existsSync(full)) { this.say(`${v}: no such file.`, 'bad'); return; }
+    try {
+      const data = JSON.parse(readFileSync(full, 'utf8')) as { lab?: unknown };
+      const sim = Sim.fromJSON(data);
+      if (!sim.devices.length) throw new Error('the file has no devices');
+      this.save();
+      this.sim = sim;
+      this.lab = Array.isArray(data.lab) ? data.lab.filter((x): x is string => typeof x === 'string') : [];
+      this.afterLoad(basename(v).replace(/\.netsim\.json$|\.json$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 30) || 'imported');
+      this.save();
+      this.say(`Imported ${sim.devices.length} devices from ${v}.`, 'ok');
+    } catch (e) { this.say(`Could not import ${v}: ${errorText(e)}`, 'bad'); }
   }
 
   private afterLoad(name: string): void {
@@ -111,7 +143,14 @@ export class NetSimApp implements App {
     if (this.session) return this.cliKey(ev);
     if (this.prompt) { this.promptKey(ev); return false; }
     if (this.menu) { this.menuKey(ev); return false; }
-    if (this.popup) { if (ev.escape || ev.return || ev.input === ' ' || ev.input === 'q') this.popup = null; return false; }
+    if (this.popup) {
+      if (ev.escape || ev.return || ev.input === 'q') this.popup = null;
+      else if (ev.upArrow || ev.input === 'k') this.popup.scroll = Math.max(0, (this.popup.scroll ?? 0) - 1);
+      else if (ev.downArrow || ev.input === 'j') this.popup.scroll = (this.popup.scroll ?? 0) + 1;
+      else if (ev.pageUp) this.popup.scroll = Math.max(0, (this.popup.scroll ?? 0) - 8);
+      else if (ev.pageDown || ev.input === ' ') this.popup.scroll = (this.popup.scroll ?? 0) + 8;
+      return false;
+    }
     if (this.step >= 0) { this.stepKey(ev); return false; }
     return this.mapKey(ev);
   }
@@ -205,6 +244,9 @@ export class NetSimApp implements App {
     else if (input === 'r') { if (d) this.prompt = { label: `New name for ${d.name}`, value: '', run: (v) => { const e = this.sim.rename(d.id, v); if (e) this.say(e, 'bad'); else { this.say(`Renamed to ${v}.`, 'ok'); this.changed(); } } }; }
     else if (input === 'e') { if (this.sim.events.length) { this.step = 0; } else this.say('No packets yet. Run a ping from a PC or router first.', 'warn'); }
     else if (input === 'c') { this.sim.events = []; this.say('Packet log cleared.'); }
+    else if (input === 't') this.popup = { title: 'Packets', lines: captureLines(this.sim), scroll: 0 };
+    else if (input === 'f') this.prompt = { label: 'Export to file', value: `${this.name}.netsim.json`, run: (v) => this.exportTo(v) };
+    else if (input === 'i') this.prompt = { label: 'Import from file', value: '', run: (v) => this.importFrom(v) };
     else if (input === 'g') this.popup = { title: 'Goal', lines: this.lab.length ? this.lab : ['No lab is loaded. Press o to open one.'] };
     else if (input === '?') this.popup = { title: 'Network simulator', lines: HELP };
     else if (input === 'o') this.openMenu();
@@ -436,15 +478,19 @@ export class NetSimApp implements App {
   private drawPopup(grid: Cell[][], width: number, ch: number, p: Palette, put: (x: number, y: number, c: string, color: string, b?: boolean, back?: string) => void, text: (x: number, y: number, s: string, color: string, b?: boolean, back?: string) => void): void {
     const pop = this.popup as NonNullable<NetSimApp['popup']>;
     const inner = Math.min(width - 6, Math.max(30, ...pop.lines.map((l) => l.length + 2), pop.title.length + 4));
-    const lines = pop.lines.flatMap((l) => wrap(l, inner - 2));
-    const h = Math.min(ch, lines.length + 4);
+    const all = pop.lines.flatMap((l) => wrap(l, inner - 2));
+    const h = Math.min(ch, all.length + 4);
+    const room = h - 3;
+    pop.scroll = Math.max(0, Math.min(pop.scroll ?? 0, Math.max(0, all.length - room)));
+    const lines = all.slice(pop.scroll);
+    const more = all.length > room;
     const x0 = Math.max(0, Math.floor((width - inner - 2) / 2)), y0 = Math.max(0, Math.floor((ch - h) / 2));
     for (let y = 0; y < h; y++) for (let x = 0; x < inner + 2; x++) put(x0 + x, y0 + y, ' ', p.text, false, p.selectBg);
     text(x0, y0, '┌' + '─'.repeat(inner) + '┐', p.accent, false, p.selectBg);
     text(x0 + 2, y0, ` ${pop.title} `, p.accent, true, p.selectBg);
     for (let i = 0; i < h - 3; i++) { put(x0, y0 + 1 + i, '│', p.accent, false, p.selectBg); put(x0 + inner + 1, y0 + 1 + i, '│', p.accent, false, p.selectBg); text(x0 + 2, y0 + 1 + i, lines[i] ?? '', p.text, false, p.selectBg); }
     text(x0, y0 + h - 2, '└' + '─'.repeat(inner) + '┘', p.accent, false, p.selectBg);
-    text(x0 + 2, y0 + h - 2, ' Esc closes ', p.muted, false, p.selectBg);
+    text(x0 + 2, y0 + h - 2, more ? ` ↑↓ scroll  ${Math.min(all.length, pop.scroll + room)}/${all.length}  Esc closes ` : ' Esc closes ', p.muted, false, p.selectBg);
     void grid;
   }
 
@@ -508,7 +554,8 @@ const HELP = [
   'Map keys',
   'a add device (p PC, s switch, r router, v server)   Enter open device   l link   u unlink',
   'p ping from a device to another   m move   x delete   r rename',
-  'e step through the packets of the last ping or traceroute',
+  'e step through the packets of the last ping or traceroute   t list them all',
+  'f export the map to a file   i import a map from a file',
   'o open a lab or a saved map   w save   n new empty map   g goal',
   '',
   'In a device window',
@@ -562,4 +609,18 @@ export function linkPath(a: { x: number; y: number }, b: { x: number; y: number 
   for (let x = x0; x <= x1; x++) cells.push({ x, y: bus, ch: '─' });
   cells.push({ x: lx, y: bus, ch: right ? '┐' : '┌' });
   return { cells };
+}
+
+/** One line for every frame of the last run: who sent it to whom, and what it was. */
+export function captureLines(sim: Sim): string[] {
+  const sends = sim.events.filter((e) => e.kind === 'send' || e.kind === 'drop');
+  if (!sends.length) return ['No packets yet. Run a ping or a traceroute first.'];
+  const nameOf = (id: string): string => sim.dev(id)?.name ?? '?';
+  const pad = String(sends.length).length;
+  return sends.map((e, i) => {
+    const num = String(i + 1).padStart(pad, '\u00a0'); // a plain space would be dropped when the popup wraps text
+    if (e.kind === 'drop') return `${num}  x  ${e.text}`;
+    const what = e.text.includes(': ') ? e.text.slice(e.text.indexOf(': ') + 2) : e.text;
+    return `${num}  ${nameOf(e.from?.dev ?? e.dev)} > ${nameOf(e.to?.dev ?? e.dev)}  ${what}`;
+  });
 }

@@ -172,6 +172,12 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 
+## Simulator files and packets
+
+- `t` on the map lists every frame of the last ping or traceroute, with the sender, the receiver and the packet type. `↑↓` scroll the list.
+- `f` exports the map to a file, `i` imports one. Paths are relative to your folder. An existing file is never overwritten.
+- `tracert HOST` on a PC and `traceroute HOST` on a router show the route.
+
 ## Markdown preview
 
 In a markdown file open with `code FILE.md`, press `Ctrl+P` to see the rendered text beside the editor. Press it again to hide it.
