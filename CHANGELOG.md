@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.24.0
+
+Markdown preview in `code`
+- In a markdown file, `Ctrl+P` shows the rendered text beside the editor. It follows the cursor and updates as you type.
+- Draws headings, bold, emphasis, inline code, links, images as words, bullet, numbered and task lists, quotes, rules, fenced code blocks and tables.
+- On other files, `Ctrl+P` says the preview works for markdown files.
+
 ## 0.23.0
 
 Diff viewer

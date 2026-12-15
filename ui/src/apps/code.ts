@@ -2,9 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname } from 'node:path';
 import type { KeyEvent } from '../keys.js';
 import type { Palette } from '../theme.js';
-import { cells, quote, wrapText, type Row, type Seg } from '../text.js';
+import { cells, fitRow, quote, wrapText, type Row, type Seg } from '../text.js';
 import { errorText, resolvePath, type App, type AppHost } from './base.js';
 import { TextBuf } from './textbuf.js';
+import { renderMarkdown, type Rendered } from './mdrender.js';
 import { highlightLine, langOf, toSegs, type Carry, type Lang } from './highlight.js';
 
 const MAX_UNDO = 200;
@@ -52,6 +53,10 @@ export class CodeApp implements App {
   private codeW = 60;
   private carryCache: { version: number; carries: Carry[] } | null = null;
   private version = 0;
+  /** A rendered view of the text beside the editor. Markdown files only. */
+  preview = false;
+  private splitAt = 0;
+  private mdCache: { version: number; width: number; theme: string; out: Rendered } | null = null;
 
   constructor(private host: AppHost, file: string) {
     this.file = file;
@@ -72,7 +77,7 @@ export class CodeApp implements App {
   hint(): string { return `${this.lang}  ${this.buf.cy + 1}:${this.buf.cx + 1}`; }
   keys(): Array<[string, string]> {
     if (this.prompt) return [['Enter', 'ok'], ['Esc', 'cancel']];
-    return [['^S', 'save'], ['^R', 'run'], ['^F', 'find'], ['^G', 'line'], ['^Z ^Y', 'undo redo'], ['^T', 'output'], ['^D', 'del line'], ['Esc', 'leave']];
+    return [['^S', 'save'], ['^R', 'run'], ['^F', 'find'], ['^G', 'line'], ['^Z ^Y', 'undo redo'], ['^T', 'output'], ['^P', this.preview ? 'hide preview' : 'preview'], ['^D', 'del line'], ['Esc', 'leave']];
   }
 
   // ---- editing
@@ -167,6 +172,10 @@ export class CodeApp implements App {
         case 'r': void this.run(); break;
         case 'c': if (this.running) this.stop(); break;
         case 't': this.showOut = !this.showOut; break;
+        case 'p':
+          if (this.lang === 'markdown') this.preview = !this.preview;
+          else this.host.say('The preview works for markdown files.', 'warn');
+          break;
         case 'f': this.prompt = { kind: 'find', buf: new TextBuf(this.lastFind, false) }; this.prompt.buf.end(); break;
         case 'g': this.prompt = { kind: 'goto', buf: new TextBuf('', false) }; break;
         case 'z': this.restore(this.undo, this.redo); break;
@@ -222,6 +231,7 @@ export class CodeApp implements App {
       return;
     }
     if (release || button !== 0 || this.prompt) return;
+    if (this.preview && this.lang === 'markdown' && ix >= this.splitAt) return; // a click on the preview does nothing
     const y = this.top + iy;
     if (iy < 0 || iy >= this.viewH || y >= this.buf.lines.length) return;
     this.buf.cy = y;
@@ -242,6 +252,28 @@ export class CodeApp implements App {
   }
 
   rows(p: Palette, width: number, height: number): Row[] {
+    if (!this.preview || this.lang !== 'markdown' || width < 40) { this.splitAt = 0; return this.editorRows(p, width, height); }
+    // the editor on the left, the rendered text on the right, joined at one line
+    const left = Math.floor((width - 1) / 2);
+    this.splitAt = left;
+    const right = width - left - 1;
+    const edit = this.editorRows(p, left, height);
+    const key = p.name;
+    if (!this.mdCache || this.mdCache.version !== this.version || this.mdCache.width !== right || this.mdCache.theme !== key) {
+      this.mdCache = { version: this.version, width: right, theme: key, out: renderMarkdown(this.buf.lines, p, right - 2) };
+    }
+    const { rows: md, lineRow } = this.mdCache.out;
+    const at = lineRow[Math.min(this.buf.cy, lineRow.length - 1)] ?? 0;
+    const top = Math.max(0, Math.min(at - Math.floor(this.viewH / 3), Math.max(0, md.length - this.viewH)));
+    const bg = p.panelBg;
+    return edit.map((row, y) => {
+      const mine = y < this.viewH ? (md[top + y] ?? []) : [];
+      const pane = fitRow([{ t: ' ', bg }, ...mine], right, { t: ' ', bg });
+      return [...fitRow(row, left, { t: ' ', bg }), { t: '│', c: p.border, bg }, ...pane];
+    });
+  }
+
+  private editorRows(p: Palette, width: number, height: number): Row[] {
     const bg = p.panelBg;
     const outH = this.showOut ? Math.max(4, Math.min(12, Math.floor(height / 3))) : 0;
     this.viewH = Math.max(2, height - 1 - outH);

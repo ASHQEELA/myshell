@@ -172,6 +172,14 @@ Each tab ends with three dots. They show on the open tab and on the tab under th
 
 ![Tab width](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/tabs.png)
 
+## Markdown preview
+
+In a markdown file open with `code FILE.md`, press `Ctrl+P` to see the rendered text beside the editor. Press it again to hide it.
+
+- The preview follows the cursor and updates as you type.
+- It draws headings, bold, emphasis, inline code, links, lists, task lists, quotes, rules, code blocks and tables.
+- A click on the preview does nothing. Click and type in the editor on the left.
+
 ## Diff viewer
 
 `diffview A B` (short form `dv`) compares two text files side by side. `diffview` alone shows what git sees changed.
