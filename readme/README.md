@@ -195,6 +195,15 @@ In a markdown file open with `code FILE.md`, press `Ctrl+P` to see the rendered 
 - `↑↓` scroll. `n` and `p` jump between changes. `[` and `]` switch file. `f` shows the whole file or folds long unchanged runs. `←→` move sideways.
 - Binary files, new files and renames get a note instead of lines.
 
+## Serve a folder
+
+`serve [FOLDER] [-p PORT] [--lan] [--hidden]` shares a folder over HTTP.
+
+- Default port 8000. If it is taken, the next free port is used.
+- Only this computer reaches it. `--lan` or the `l` key opens it to your network, with a warning line.
+- Folders show a file list. `index.html` is served when present. Dotfiles are hidden until you press `h`.
+- The screen lists every request with status, size and time. `c` copies the address, `x` clears the log, Esc stops the server.
+
 ## Split view
 
 Show two shells side by side. `Alt+S` splits or closes the split. Ctrl+K and the tab menu have the same action.

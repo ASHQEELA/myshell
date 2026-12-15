@@ -2,6 +2,15 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.26.0
+
+Serve a folder
+- `serve [FOLDER] [-p PORT] [--lan] [--hidden]` shares a folder over HTTP. The default port is 8000. If it is taken, the next free port is used.
+- Only this computer reaches it unless you add `--lan` or press `l`. A warning line shows while the network is open.
+- Folders show a file list. A folder with `index.html` shows that page. Files support ranges, so video and large downloads work.
+- Dotfiles are hidden unless you add `--hidden` or press `h`. Paths that leave the folder are refused.
+- The screen shows the addresses, a request count, bytes sent and a scrolling log of every request. Keys: `c` copy address, `x` clear, Esc stops the server.
+
 ## 0.25.0
 
 Simulator: packet list, export and import
