@@ -30,6 +30,7 @@ class Redirect:
 class Command:
     argv: List[Token]
     redirects: List[Redirect] = field(default_factory=list)
+    compound: object = None  # a loop, if, case or group used in a pipeline or with redirects
 
 
 @dataclass
@@ -66,6 +67,7 @@ class ForClause:
     name: str
     words: Optional[List[Token]]
     body: List[ListItem]
+    cfor: Optional[Tuple[str, str, str]] = None  # for ((init; cond; step)): the three expressions
 
 
 @dataclass
@@ -107,7 +109,10 @@ def iter_commands(items: List[ListItem]) -> Iterator[Command]:
             for _, body in node.arms:
                 yield from iter_commands(body)
         else:
-            yield from node.commands
+            for cmd in node.commands:
+                yield cmd
+                if cmd.compound is not None:
+                    yield from iter_commands([ListItem(";", cmd.compound)])
 
 
 def is_word(tok: Token, words) -> bool:
@@ -192,6 +197,7 @@ CLOSERS = ("fi", "done", "esac", "}")
 
 class Parser:
     def __init__(self, tokens: List[Token]):
+        self.compound_count = 0
         self.tokens = tokens
         self.pos = 0
 
@@ -235,6 +241,10 @@ class Parser:
             else:
                 node = self.parse_pipeline()
             t = self.peek()
+            if (not isinstance(node, (Pipeline, FuncDef)) and t is not None
+                    and t.kind in (PIPE, REDIR)):
+                node = self.wrap_compound(node)
+                t = self.peek()
             if not isinstance(node, Pipeline) and t is not None and t.kind not in (AND, OR, SEMI, BG, DSEMI):
                 raise self.unexpected()  # no pipes or redirects after fi
             if t is not None and t.kind == BG:
@@ -293,6 +303,8 @@ class Parser:
     def parse_for(self) -> ForClause:
         self.pos += 1  # for
         t = self.peek()
+        if t is not None and t.kind == WORD and not t.quoted and t.text.startswith("(("):
+            return self.parse_cfor()
         if t is None or t.kind != WORD or t.quoted or not NAME_RE.fullmatch(t.text):
             raise self.unexpected()
         name = t.text
@@ -310,6 +322,39 @@ class Parser:
         body = self.parse_block(("done",))
         self.expect_word("done")
         return ForClause(name, words, body)
+
+    def parse_cfor(self) -> ForClause:
+        """for ((init; cond; step)); do BODY; done. The lexer splits the header at the semicolons."""
+        pieces: List[str] = []
+        current: List[str] = []
+        while True:
+            t = self.peek()
+            if t is None:
+                raise ShellSyntaxError("unexpected end of line in for ((")
+            self.pos += 1
+            if t.kind == DSEMI:  # ;; is two empty-ended pieces
+                pieces.append(" ".join(current))
+                pieces.append("")
+                current = []
+                continue
+            if t.kind == SEMI:
+                pieces.append(" ".join(current))
+                current = []
+                continue
+            current.append(t.text)  # < > && | are comparison and logic operators here
+            if t.kind == WORD and t.text.endswith("))"):
+                break
+        pieces.append(" ".join(current))
+        pieces[0] = pieces[0][2:]
+        pieces[-1] = pieces[-1][:-2]
+        if len(pieces) != 3:
+            raise ShellSyntaxError("for ((: expected three expressions")
+        if self.peek() is not None and self.peek().kind == SEMI:
+            self.pos += 1
+        self.expect_word("do")
+        body = self.parse_block(("done",))
+        self.expect_word("done")
+        return ForClause("", None, body, (pieces[0].strip(), pieces[1].strip(), pieces[2].strip()))
 
     def skip_semis(self) -> None:
         while self.peek() is not None and self.peek().kind == SEMI:
@@ -399,6 +444,56 @@ class Parser:
         self.expect_word("esac")
         return CaseClause(word, arms)
 
+    COMPOUND_WORDS = ("{", "if", "while", "until", "for", "case")
+
+    def parse_compound(self):
+        if self.at_word(("case",)):
+            return self.parse_case()
+        if self.at_word(("{",)):
+            return self.parse_group()
+        if self.at_word(("if",)):
+            return self.parse_if()
+        if self.at_word(("while", "until")):
+            return self.parse_while()
+        return self.parse_for()
+
+    def compound_command(self, node) -> Command:
+        """Wrap a block as one pipeline stage. Redirects after it apply to the whole block."""
+        self.compound_count += 1
+        name = f"__block_{self.compound_count}"
+        cmd = Command([Token(WORD, [(name, "plain")])], [], node)
+        while self.peek() is not None and self.peek().kind == REDIR:
+            rest = self.parse_command_redirects()
+            cmd.redirects.extend(rest)
+        return cmd
+
+    def parse_command_redirects(self) -> List[Redirect]:
+        out: List[Redirect] = []
+        t = self.peek()
+        self.pos += 1
+        if t.text in DUP_OPS:
+            out.append(Redirect(t.text))
+            return out
+        target = self.peek()
+        if target is None or target.kind != WORD:
+            raise self.unexpected()
+        self.pos += 1
+        out.append(Redirect(t.text, target))
+        return out
+
+    def wrap_compound(self, node) -> Pipeline:
+        commands = [self.compound_command(node)]
+        while self.peek() is not None and self.peek().kind == PIPE:
+            self.pos += 1
+            commands.append(self.parse_stage())
+        return Pipeline(commands)
+
+    def parse_stage(self) -> Command:
+        nxt = self.peek()
+        if nxt is not None and nxt.kind == WORD and self.at_word(self.COMPOUND_WORDS):
+            return self.compound_command(self.parse_compound())
+        return self.parse_command()
+
     def parse_pipeline(self) -> Pipeline:
         negate = False
         nxt = self.peek()
@@ -408,10 +503,30 @@ class Parser:
         commands = [self.parse_command()]
         while self.peek() is not None and self.peek().kind == PIPE:
             self.pos += 1
-            commands.append(self.parse_command())
+            commands.append(self.parse_stage())
         return Pipeline(commands, negate=negate)
 
+    def parse_dbracket(self) -> Command:
+        """[[ ... ]]: operators inside are plain words, the builtin reads the expression."""
+        argv: List[Token] = [self.peek()]
+        self.pos += 1
+        while True:
+            t = self.peek()
+            if t is None:
+                raise ShellSyntaxError("unexpected end of line: missing ]]")
+            self.pos += 1
+            if t.kind == WORD:
+                argv.append(t)
+                if is_word(t, ("]]",)):
+                    break
+            else:
+                argv.append(Token(WORD, [(t.text, "plain")]))
+        return Command(argv, [])
+
     def parse_command(self) -> Command:
+        first = self.peek()
+        if first is not None and is_word(first, ("[[",)):
+            return self.parse_dbracket()
         argv: List[Token] = []
         redirects: List[Redirect] = []
         while True:

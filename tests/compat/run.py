@@ -23,9 +23,9 @@ def run(cmd, script, cwd):
     env = dict(os.environ, PYTHONPATH=ROOT, MYSHELL_UI="classic", MYSHELL_HOME=cwd + "-home", LC_ALL="C")
     try:
         p = subprocess.run(cmd + ["-c", script], cwd=cwd, env=env, capture_output=True, text=True, timeout=30)
-        return p.stdout, p.returncode
+        return p.stdout, p.returncode, p.stderr
     except subprocess.TimeoutExpired:
-        return "<timeout>", -1
+        return "<timeout>", -1, ""
 
 
 def evaluate():
@@ -42,13 +42,19 @@ def evaluate():
             finally:
                 shutil.rmtree(d, ignore_errors=True)
                 shutil.rmtree(d + "-home", ignore_errors=True)
-        results.append((area, name, script, outs[0] == outs[1], outs))
+        # macOS ships bash 3.2. When bash itself cannot run a script, the case is skipped.
+        if outs[0][1] != 0 and any(m in outs[0][2] for m in ("bad substitution", "invalid option")):
+            results.append((area, name, script, None, outs))
+            continue
+        results.append((area, name, script, outs[0][:2] == outs[1][:2], outs))
     return results
 
 
 def summary(results):
     areas = OrderedDict()
     for area, _n, _s, ok, _o in results:
+        if ok is None:
+            continue
         a = areas.setdefault(area, [0, 0])
         a[1] += 1
         a[0] += ok
@@ -58,8 +64,9 @@ def summary(results):
 def main(argv):
     results = evaluate()
     areas = summary(results)
-    passed = sum(r[3] for r in results)
-    total = len(results)
+    passed = sum(1 for r in results if r[3])
+    total = sum(1 for r in results if r[3] is not None)
+    skipped = len(results) - total
     if "--md" in argv:
         print("| Area | Passing | Cases |\n|---|---|---|")
         for k, (p, t) in areas.items():
@@ -69,10 +76,12 @@ def main(argv):
         for k, (p, t) in areas.items():
             print(f"{k:<12} {p:>3}/{t}")
         print(f"{'all':<12} {passed:>3}/{total}  ({100 * passed // total}%)")
+        if skipped:
+            print(f"{skipped} skipped: this bash cannot run them")
     if "-v" in argv:
         for area, name, script, ok, outs in results:
-            if not ok:
-                print(f"\nFAIL {area}: {name}\n  script: {script!r}\n  bash:    {outs[0]!r}\n  myshell: {outs[1]!r}")
+            if ok is False:
+                print(f"\nFAIL {area}: {name}\n  script: {script!r}\n  bash:    {outs[0][:2]!r}\n  myshell: {outs[1][:2]!r}")
     return 0
 
 

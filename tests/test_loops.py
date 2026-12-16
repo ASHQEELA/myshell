@@ -42,7 +42,7 @@ class TestParse:
 
     @pytest.mark.parametrize("line", [
         "while a; done", "while a; do done", "for; do b; done", "for 1x in a; do b; done",
-        "for 'x' in a; do b; done", "while a; do b; done | cat", "for x in a; do b; done &",
+        "for 'x' in a; do b; done", "for x in a; do b; done &",
         "until; do b; done", "for x in a; b; done",
     ])
     def test_syntax_errors(self, line):
@@ -127,8 +127,8 @@ class TestRun:
     def test_status_is_that_of_the_last_body_command(self, sh):
         assert sh("for x in 1 2; do false; done; echo $?").out == "1\n"
 
-    def test_loop_in_a_pipeline_position_is_rejected(self, sh):
-        assert "syntax error" in sh("for x in 1; do echo $x; done | cat").err
+    def test_loop_in_a_pipeline_position_runs(self, sh):
+        assert sh("for x in 1; do echo $x; done | cat").out == "1\n"
 
     def test_loop_inside_command_substitution(self, sh):
         assert sh('echo "$(for x in 1 2; do echo $x; done)"').out == "1\n2\n"

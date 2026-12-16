@@ -2,6 +2,20 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.27.1
+
+- The bash suite skips a script when bash itself cannot run it. macOS ships bash 3.2, which has no `${x^^}` or `declare -A`. That made the macOS CI jobs fail.
+- `tests/test_compat.py` now fails only when a script outside the four known gaps stops matching bash.
+
+## 0.27.0
+
+More bash syntax
+- `[[ ]]` with `==` and `!=` patterns, `=~` regex, `<` `>`, number tests, file tests, `!`, `&&`, `||` and parentheses. Nothing splits or globs inside.
+- `eval WORDS` runs the joined words as a command line.
+- C-style `for ((i=0; i<3; i++)); do ...; done`. Arithmetic now has `++` and `--`.
+- A pipe or a redirect after a block works: `cmd | while read x; do ...; done`, `for ... done | sort`, `{ a; b; } > file 2>&1`, `while read l; do ...; done < file`. A block in a pipe runs in a subshell, as in bash.
+- The bash suite now matches 97 of 101 scripts. Left: arrays, `declare -A`, `<(...)`.
+
 ## 0.26.1
 
 Bash compatibility

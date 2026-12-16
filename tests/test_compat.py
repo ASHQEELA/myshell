@@ -1,4 +1,4 @@
-"""Keeps the bash compatibility rate from dropping. See tests/compat/run.py."""
+"""Fails when a script that matched bash stops matching. See tests/compat/run.py."""
 import os
 import shutil
 import sys
@@ -11,12 +11,15 @@ pytestmark = [unix_only, pytest.mark.skipif(not shutil.which("bash"), reason="ba
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "compat"))
 
-FLOOR = 91  # cases that match bash today out of the full list
+# Known gaps. Every other case must match. A case bash itself cannot run is skipped.
+KNOWN_GAPS = {
+    "arrays: indexed array", "arrays: array loop", "arrays: associative array",
+    "arrays: process substitution",
+}
 
 
-def test_compatibility_floor():
+def test_only_known_gaps_differ():
     import run
     results = run.evaluate()
-    passed = sum(r[3] for r in results)
-    failing = [f"{r[0]}: {r[1]}" for r in results if not r[3]]
-    assert passed >= FLOOR, f"{passed}/{len(results)} match bash, failing: {failing}"
+    failing = {f"{r[0]}: {r[1]}" for r in results if r[3] is False}
+    assert failing <= KNOWN_GAPS, f"new differences from bash: {sorted(failing - KNOWN_GAPS)}"

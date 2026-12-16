@@ -343,6 +343,100 @@ def builtin_bracket(state: ShellState, args: List[str], stdout: TextIO, stderr: 
     return run_test("[", args[:-1], stderr)
 
 
+def dbracket_value(args: List[str]) -> bool:
+    """Evaluate the words of [[ ... ]]: ! && || ( ), string and number tests, == with a pattern, =~."""
+    from .expand import glob_match
+    pos = 0
+
+    def peek() -> Optional[str]:
+        return args[pos] if pos < len(args) else None
+
+    def take() -> str:
+        nonlocal pos
+        if pos >= len(args):
+            raise ShellError("syntax error in conditional expression")
+        pos += 1
+        return args[pos - 1]
+
+    def primary() -> bool:
+        tok = take()
+        if tok == "!":
+            return not primary()
+        if tok == "(":
+            value = or_expr()
+            if take() != ")":
+                raise ShellError("syntax error in conditional expression: expected )")
+            return value
+        nxt = peek()
+        binary = ("=", "==", "!=", "=~", "<", ">") + tuple(INT_TESTS)
+        if nxt in binary:
+            op = take()
+            right = take()
+            if op in ("=", "=="):
+                return glob_match(right, tok)
+            if op == "!=":
+                return not glob_match(right, tok)
+            if op == "=~":
+                try:
+                    return re.search(right, tok) is not None
+                except re.error as e:
+                    raise ShellError(f"invalid regular expression: {e}")
+            if op == "<":
+                return tok < right
+            if op == ">":
+                return tok > right
+            try:
+                return INT_TESTS[op](int(tok), int(right))
+            except ValueError:
+                raise ShellError("integer expression expected")
+        if tok == "-z":
+            return take() == ""
+        if tok == "-n":
+            return take() != ""
+        if tok in FILE_TESTS:
+            return bool(FILE_TESTS[tok](take()))
+        return tok != ""
+
+    def and_expr() -> bool:
+        value = primary()
+        while peek() == "&&":
+            take()
+            right = primary()  # both sides are parsed, the result is what matters
+            value = value and right
+        return value
+
+    def or_expr() -> bool:
+        value = and_expr()
+        while peek() == "||":
+            take()
+            right = and_expr()
+            value = value or right
+        return value
+
+    result = or_expr()
+    if pos != len(args):
+        raise ShellError(f"syntax error near {args[pos]}")
+    return result
+
+
+def builtin_dbracket(state: ShellState, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    if not args or args[-1] != "]]":
+        print("[[: missing `]]'", file=stderr)
+        return 2
+    try:
+        return 0 if dbracket_value(args[:-1]) else 1
+    except ShellError as e:
+        print(f"[[: {e}", file=stderr)
+        return 2
+
+
+def builtin_eval(state: ShellState, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    """eval WORDS: join the words with spaces and run the result as a command line."""
+    if not args:
+        return 0
+    return state.execute(" ".join(args))
+
+
 def loop_control(name: str, exc, state: ShellState, args: List[str], stderr: TextIO) -> int:
     if len(args) > 1:
         print(f"{name}: too many arguments", file=stderr)
@@ -501,6 +595,8 @@ BUILTINS: Dict[str, Builtin] = {
     "history": builtin_history,
     "test": builtin_test,
     "[": builtin_bracket,
+    "[[": builtin_dbracket,
+    "eval": builtin_eval,
     "guide": builtin_guide,
     "break": builtin_break,
     "continue": builtin_continue,

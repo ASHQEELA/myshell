@@ -105,8 +105,8 @@ class TestParse:
         assert not compound_open(lex(line))
 
     @pytest.mark.parametrize("line", [
-        "if a; fi", "if a; then fi", "if ; then b; fi", "if a; then b; fi | cat",
-        "if a; then b; fi > x", "if a; then b; fi &", "if a; then b; else fi",
+        "if a; fi", "if a; then fi", "if ; then b; fi",
+        "if a; then b; fi &", "if a; then b; else fi",
     ])
     def test_syntax_errors(self, line):
         with pytest.raises(ShellSyntaxError):

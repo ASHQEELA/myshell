@@ -18,6 +18,7 @@ from .expand import (expand_heredoc, expand_pattern, expand_tokens, expand_value
 from .heredoc import ReadLine, read_heredoc_body
 from .jobs import CHILD_RESET_SIGNALS
 from .errors import BreakLoop, ContinueLoop, ShellSyntaxError
+from .arith import evaluate
 from .lexer import SEMI, WORD, Token, lex
 from .parser import (CaseClause, ForClause, FuncDef, Group, IfClause, ListItem, WhileClause,
                      Pipeline, Redirect, compound_open, is_word, iter_commands, parse)
@@ -80,6 +81,7 @@ def exit_status(returncode: int) -> int:
 class Executor:
     def __init__(self, state: ShellState):
         self.state = state
+        self.compounds: Dict[str, object] = {}  # blocks used in a pipeline or with redirects
 
     # --- lines ---
     def run_line(self, line: str, read_line: Optional[ReadLine] = None) -> int:
@@ -250,7 +252,34 @@ class Executor:
             self.state.loop_depth -= 1
         return status
 
+    def run_cfor(self, node: ForClause) -> int:
+        init, cond, step = node.cfor  # type: ignore[misc]
+        st = self.state
+
+        def calc(expr: str) -> int:
+            return evaluate(expr, st.get_variable, st.set_variable) if expr else 1
+
+        status = 0
+        if init:
+            calc(init)
+        st.loop_depth += 1
+        try:
+            while calc(cond) != 0:
+                result = self.run_body(node.body)
+                if result is None:
+                    return 0
+                status = result
+                if status == SIGINT_STATUS:
+                    break
+                if step:
+                    calc(step)
+        finally:
+            st.loop_depth -= 1
+        return status
+
     def run_for(self, node: ForClause) -> int:
+        if node.cfor is not None:
+            return self.run_cfor(node)
         status = 0
         values = (list(self.state.positional) if node.words is None
                   else expand_tokens(node.words, self.state))
@@ -271,6 +300,9 @@ class Executor:
     # --- pipelines ---
     def run_pipeline(self, pipeline: Pipeline) -> int:
         commands = pipeline.commands
+        for cmd in commands:
+            if cmd.compound is not None:
+                self.compounds[cmd.argv[0].text] = cmd.compound
 
         # Peel leading NAME=value words off each command.
         assigns: List[List[Tuple[str, Token]]] = []
@@ -285,6 +317,9 @@ class Executor:
                 found.append(parsed)
                 rest.pop(0)
             assigns.append(found)
+            if rest and is_word(rest[0], ("[[",)):
+                # Inside [[ ]] nothing splits or globs, and the right side of == stays a pattern.
+                rest = [Token(WORD, [(t.text, "double")]) if not t.quoted else t for t in rest]
             word_tokens.append(rest)
 
         argvs = [expand_tokens(t, self.state) for t in word_tokens]
@@ -315,6 +350,8 @@ class Executor:
                     return 0
                 # A lone builtin or function runs in the shell itself, so cd, alias and exit work.
                 if not pipeline.background or not compat.HAS_FORK:
+                    if argv[0] in self.compounds and commands[0].compound is not None:
+                        return self.run_block(argv[0], ops[0])
                     if argv[0] in self.state.functions:
                         return self.run_function(argv[0], argv[1:], ops[0], envs[0])
                     func = find_builtin(argv[0])
@@ -376,6 +413,11 @@ class Executor:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+
+    def run_block(self, name: str, ops: List[RedirectOp]) -> int:
+        """Run a { } group, loop or if that has redirects. It runs in the shell itself."""
+        with self.fd_redirects(ops):
+            return self.run_list([ListItem(";", self.compounds[name])])
 
     def run_function(self, name: str, args: List[str], ops: List[RedirectOp],
                      env: Optional[Dict[str, str]] = None) -> int:
@@ -551,7 +593,15 @@ class Executor:
             self.state.stdin = None
             self.state.jobs.interactive = False
             func = find_builtin(argv[0]) if argv[0] not in self.state.functions else None
-            if func is not None or argv[0] in self.state.functions:
+            if argv[0] in self.compounds:
+                try:
+                    status = self.run_list([ListItem(";", self.compounds[argv[0]])])
+                except ShellExit as e:
+                    status = e.code
+                except ShellError as e:
+                    print(e, file=sys.stderr)
+                    status = 2
+            elif func is not None or argv[0] in self.state.functions:
                 if env:
                     os.environ.update(env)  # this is a child, so no need to restore
                 try:

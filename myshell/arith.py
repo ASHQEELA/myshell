@@ -33,7 +33,7 @@ _TOKEN_RE = re.compile(r"""
     \s*(?:
         (?P<num>[0-9][A-Za-z_0-9]*)
       | (?P<name>[A-Za-z_][A-Za-z_0-9]*)
-      | (?P<op><<=|>>=|\*\*|<<|>>|<=|>=|==|!=|&&|\|\||\+=|-=|\*=|/=|%=|&=|\^=|\|=|[-+*/%<>&^|!~?:(),=])
+      | (?P<op><<=|>>=|\*\*|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\+=|-=|\*=|/=|%=|&=|\^=|\|=|[-+*/%<>&^|!~?:(),=])
     )""", re.VERBOSE)
 
 _ASSIGN_OPS = ("=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|=")
@@ -161,6 +161,12 @@ class _Parser:
         return base
 
     def unary(self):
+        op = self.accept("++", "--")
+        if op:
+            target = self.unary()
+            if target[0] != "var":
+                raise self.fail("++ and -- need a variable")
+            return ("incr", op, target[1], True)
         op = self.accept("+", "-", "!", "~")
         if op:
             return ("un", op, self.unary())
@@ -175,6 +181,8 @@ class _Parser:
             return ("num", value)
         if kind == "name":
             self.pos += 1
+            if self.accept("++", "--"):
+                return ("incr", self.tokens[self.pos - 1][1], value, False)
             return ("var", value)
         if value == "(":
             self.pos += 1
@@ -219,6 +227,12 @@ class _Evaluator:
             return int(self.run(node[1]) != 0 or self.run(node[2]) != 0)
         if kind == "cond":
             return self.run(node[2]) if self.run(node[1]) != 0 else self.run(node[3])
+        if kind == "incr":
+            _, op, name, prefix = node
+            old = self.variable(name)
+            new = wrap(old + 1) if op == "++" else wrap(old - 1)
+            self.set_var(name, str(new))
+            return new if prefix else old
         if kind == "comma":
             self.run(node[1])
             return self.run(node[2])
