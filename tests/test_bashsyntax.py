@@ -60,7 +60,7 @@ class TestBlocksInPipes:
         assert out(run_cli, "{ echo a; x=7; } > f; cat f; echo $x") == "a\n7\n"
 
     def test_group_both_streams(self, run_cli):
-        assert out(run_cli, "{ echo out; ls nope; } > f 2>&1; wc -l < f") == "2\n"
+        assert out(run_cli, "{ echo out; ls nope; } > f 2>&1; wc -l < f").strip() == "2"  # macOS pads wc
 
     def test_loop_with_input_redirect(self, run_cli):
         assert out(run_cli, 'printf "x\\ny\\n" > in; while read l; do echo "r:$l"; done < in') == "r:x\nr:y\n"

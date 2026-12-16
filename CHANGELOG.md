@@ -2,6 +2,10 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.27.2
+
+- A test compared the output of `wc -l` exactly. macOS pads it with spaces, so the macOS jobs failed. The test now trims it. No change to the shell.
+
 ## 0.27.1
 
 - The bash suite skips a script when bash itself cannot run it. macOS ships bash 3.2, which has no `${x^^}` or `declare -A`. That made the macOS CI jobs fail.
