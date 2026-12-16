@@ -36,6 +36,7 @@ class Command:
 class Pipeline:
     commands: List[Command]
     background: bool = False
+    negate: bool = False  # a leading ! flips the exit status
 
 
 @dataclass
@@ -399,11 +400,16 @@ class Parser:
         return CaseClause(word, arms)
 
     def parse_pipeline(self) -> Pipeline:
+        negate = False
+        nxt = self.peek()
+        if nxt is not None and is_word(nxt, ("!",)):
+            self.pos += 1
+            negate = True
         commands = [self.parse_command()]
         while self.peek() is not None and self.peek().kind == PIPE:
             self.pos += 1
             commands.append(self.parse_command())
-        return Pipeline(commands)
+        return Pipeline(commands, negate=negate)
 
     def parse_command(self) -> Command:
         argv: List[Token] = []

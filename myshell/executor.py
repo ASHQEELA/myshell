@@ -129,6 +129,8 @@ class Executor:
                     status = 0
                 else:
                     status = self.run_pipeline(node)
+                    if node.negate and not node.background:
+                        status = 0 if status != 0 else 1
             except ShellError as e:
                 print(e, file=sys.stderr)
                 status = 2

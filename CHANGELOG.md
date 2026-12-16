@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.26.1
+
+Bash compatibility
+- A leading `!` negates the exit status of a command or pipeline: `if ! grep -q x f; then ...`.
+- New suite `tests/compat/run.py` runs 101 scripts through bash and myshell and compares output and exit code. 91 match. The README lists the known gaps.
+- `tests/test_compat.py` keeps the match count from dropping.
+
 ## 0.26.0
 
 Serve a folder

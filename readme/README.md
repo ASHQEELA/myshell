@@ -195,6 +195,39 @@ In a markdown file open with `code FILE.md`, press `Ctrl+P` to see the rendered 
 - `↑↓` scroll. `n` and `p` jump between changes. `[` and `]` switch file. `f` shows the whole file or folds long unchanged runs. `←→` move sideways.
 - Binary files, new files and renames get a note instead of lines.
 
+## Bash compatibility
+
+myshell reads bash-style scripts. A suite of 101 scripts runs through both bash and myshell, and the output and exit code must match. 91 match today.
+
+| Area | Matching | Cases |
+|---|---|---|
+| quoting | 7 | 7 |
+| variables | 8 | 8 |
+| expansion | 17 | 17 |
+| redirect | 10 | 11 |
+| pipes | 4 | 5 |
+| control | 14 | 17 |
+| functions | 6 | 6 |
+| arrays | 0 | 4 |
+| builtins | 10 | 11 |
+| tools | 15 | 15 |
+| **All** | **91** | **101** |
+
+The ten that fail are known gaps: arrays and `declare -A`, `<(...)` process substitution, `[[ ]]`, C-style `for ((...))`, `eval`, a pipe into `while`, and a redirect after a `{ }` group.
+
+Run it yourself with `python tests/compat/run.py` (add `-v` to see each failure, `--md` for the table). Add a case to `tests/compat/cases.py` to track a script you need. The suite needs bash, so it runs on Linux and macOS.
+
+### How it compares
+
+| | myshell | fish | nushell | xonsh |
+|---|---|---|---|---|
+| Runs bash-style scripts | mostly | no | no | no |
+| Native on Windows, no WSL | yes | no | yes | yes |
+| Full-screen UI with tabs, split view and built-in tools | yes | no | no | no |
+| Install | `pip install myshell-py` | system package | system package | `pip install xonsh` |
+
+fish and nushell use their own syntax. xonsh is a superset of Python. Check each project for its current state before you rely on this table.
+
 ## Serve a folder
 
 `serve [FOLDER] [-p PORT] [--lan] [--hidden]` shares a folder over HTTP.

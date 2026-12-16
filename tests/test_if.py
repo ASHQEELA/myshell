@@ -168,3 +168,13 @@ class TestRun:
 
     def test_portable_path(self, run_cli):
         assert run_cli(["-c", "if [ 1 -lt 2 ]; then echo p; fi"], portable=True).out == "p\n"
+
+
+class TestNegation:
+    def test_bang_flips_status(self, run_cli):
+        r = run_cli(["-c", "! false; echo $?; ! true; echo $?"])
+        assert r.out == "0\n1\n"
+
+    def test_bang_in_if_and_pipeline(self, run_cli):
+        r = run_cli(["-c", "if ! false; then echo ok; fi; ! echo x | grep -q y && echo none"])
+        assert r.out == "ok\nnone\n"
