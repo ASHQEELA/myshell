@@ -272,6 +272,10 @@ def builtin_unset(state: ShellState, args: List[str], stdout: TextIO, stderr: Te
             state.functions.pop(name, None)
         elif NAME_RE.fullmatch(name):
             state.unset_variable(name)
+        elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\[.+\]", name):
+            from . import arrays
+            base, _, sub = name[:-1].partition("[")
+            arrays.unset_element(state, base, sub)
         else:
             print(f"unset: `{name}': not a valid identifier", file=stderr)
             status = 1

@@ -2,6 +2,16 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.28.0
+
+Arrays and process substitution
+- Indexed arrays: `a=(x y z)`, `a[2]=v`, `a+=(w)`, `${a[1]}`, `${a[-1]}`, `${a[@]}`, `"${a[@]}"` as separate words, `${a[*]}`, `${#a[@]}`, `${!a[@]}`, `${a[@]:1:2}`, `${a[@]/x/y}`, `unset a[1]`.
+- Associative arrays: `declare -A m`, `m[key]=v`, `declare -A m=([x]=1)`, `${m[key]}`, `${!m[@]}`.
+- `declare` and `typeset` (`-a -A -x -p`), and `local -a` and `local -A`.
+- `x+=text` appends to a string.
+- `<(command)` in place of a file name. The output goes to a temp file that is removed at exit.
+- The bash suite grows to 122 scripts and all match. `tests/test_compat.py` now allows no known gaps.
+
 ## 0.27.2
 
 - A test compared the output of `wc -l` exactly. macOS pads it with spaces, so the macOS jobs failed. The test now trims it. No change to the shell.

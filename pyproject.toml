@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "myshell-py"
-version = "0.27.2"
+version = "0.28.0"
 description = "A cross-platform Unix-style shell written in Python, featuring Bash-like scripting, interactive terminal UI, job control, automation, and a built-in command-line tutor. Available for Linux, macOS, and Windows."
 readme = "readme/PYPI.md"
 requires-python = ">=3.9"

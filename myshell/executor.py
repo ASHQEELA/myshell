@@ -18,6 +18,7 @@ from .expand import (expand_heredoc, expand_pattern, expand_tokens, expand_value
 from .heredoc import ReadLine, read_heredoc_body
 from .jobs import CHILD_RESET_SIGNALS
 from .errors import BreakLoop, ContinueLoop, ShellSyntaxError
+from . import arrays
 from .arith import evaluate
 from .lexer import SEMI, WORD, Token, lex
 from .parser import (CaseClause, ForClause, FuncDef, Group, IfClause, ListItem, WhileClause,
@@ -305,10 +306,10 @@ class Executor:
                 self.compounds[cmd.argv[0].text] = cmd.compound
 
         # Peel leading NAME=value words off each command.
-        assigns: List[List[Tuple[str, Token]]] = []
+        assigns: List[List[Tuple[str, Token, Optional[str], bool]]] = []
         word_tokens: List[List[Token]] = []
         for cmd in commands:
-            found: List[Tuple[str, Token]] = []
+            found: List[Tuple[str, Token, Optional[str], bool]] = []
             rest = list(cmd.argv)
             while rest:
                 parsed = split_assignment(rest[0])
@@ -328,7 +329,8 @@ class Executor:
                 if argv:
                     print("+ " + " ".join(argv), file=sys.stderr)
         envs: List[Optional[Dict[str, str]]] = [
-            {name: expand_value(tok, self.state) for name, tok in found} or None
+            {name: expand_value(tok, self.state) for name, tok, sub, app in found
+             if sub is None and not app and not arrays.is_array_token(tok)} or None
             for found in assigns
         ]
         ops = [self.resolve_redirects(c.redirects) for c in commands]
@@ -345,8 +347,11 @@ class Executor:
                     finally:
                         for f in opened:
                             f.close()
-                    for name, value in (envs[0] or {}).items():
-                        self.state.set_variable(name, value)
+                    for name, tok, sub, app in assigns[0]:
+                        if sub is None and not app and not arrays.is_array_token(tok):
+                            self.state.set_variable(name, (envs[0] or {})[name])
+                        else:
+                            arrays.assign(self.state, name, sub, app, tok)
                     return 0
                 # A lone builtin or function runs in the shell itself, so cd, alias and exit work.
                 if not pipeline.background or not compat.HAS_FORK:

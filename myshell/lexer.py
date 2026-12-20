@@ -1,4 +1,5 @@
 """Lexer: turns a line of text into tokens. Quotes and operators are resolved here."""
+import re
 from dataclasses import dataclass, field
 from typing import List, Tuple
 
@@ -20,6 +21,9 @@ OPERATORS: List[Tuple[str, str]] = [
 # Operators that start with a digit only count at the start of a word.
 FD_OPERATORS = ("2>>", "1>>", "2>&1", "1>&2", "2>", "1>")
 COMMAND_START_AFTER = (PIPE, AND, OR, SEMI, BG, DSEMI)
+
+
+ARRAY_START = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?\+?=")
 
 
 @dataclass
@@ -205,6 +209,18 @@ def lex(line: str) -> List[Token]:
             elif c == "`":
                 inner, end = read_backticks(line, i)
                 buf += "$(" + inner + ")"
+                has_word = True
+                i = end + 1
+            elif c == "(" and ARRAY_START.fullmatch("".join(t for t, _ in parts) + buf) and all(m == "plain" for _, m in parts):
+                end = find_matching_paren(line, i)
+                flush_buf()
+                parts.append((line[i + 1:end], "array"))  # a=(x y z): the words are read later
+                has_word = True
+                i = end + 1
+            elif c == "<" and line.startswith("<(", i):
+                end = find_matching_paren(line, i + 1)
+                flush_buf()
+                parts.append((line[i + 2:end], "procsub"))  # <(command)
                 has_word = True
                 i = end + 1
             elif c == "\\":

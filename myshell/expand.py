@@ -11,15 +11,16 @@ from .arith import evaluate
 from .errors import ShellError, ShellExit
 from .lexer import WORD, Token, find_matching_brace, find_matching_paren, read_backticks
 from .state import ShellState
+from . import arrays
 
 
 VAR_RE = re.compile(r"\$(\?|\$|#|@|\*|[0-9]|[A-Za-z_][A-Za-z0-9_]*)")
 PARAM_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*|[0-9]+|[?$#@*])(.*)", re.DOTALL)
 SPECIAL_NAMES = ("?", "$", "#", "@", "*")
-ASSIGN_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", re.DOTALL)
+ASSIGN_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)", re.DOTALL)
 
 
-def portable_substitution(text: str, state: ShellState) -> str:
+def portable_substitution(text: str, state: ShellState, strip: bool = True) -> str:
     """No fork here (Windows). Run the text in this process with output sent to a temp file.
     The folder, the variables and the environment are restored afterwards."""
     import tempfile
@@ -51,15 +52,15 @@ def portable_substitution(text: str, state: ShellState) -> str:
         f.seek(0)
         output = f.read()
     state.last_status = saved_status
-    return output.rstrip("\n")
+    return output.rstrip("\n") if strip else output
 
 
-def command_substitution(text: str, state: ShellState) -> str:
+def command_substitution(text: str, state: ShellState, strip: bool = True) -> str:
     """Run text in a subshell and return its output without trailing newlines.
     The subshell is a forked copy of this shell, so aliases, builtins and
     variables work. Changes it makes (cd, exports) do not reach the parent."""
     if not compat.HAS_FORK:
-        return portable_substitution(text, state)
+        return portable_substitution(text, state, strip)
     sys.stdout.flush()
     sys.stderr.flush()
     read_fd, write_fd = os.pipe()
@@ -103,7 +104,8 @@ def command_substitution(text: str, state: ShellState) -> str:
             os.waitpid(pid, 0)
         except ChildProcessError:
             pass
-    return b"".join(chunks).decode(errors="replace").rstrip("\n")
+    output = b"".join(chunks).decode(errors="replace")
+    return output.rstrip("\n") if strip else output
 
 
 def fail(state: ShellState, message: str) -> ShellError:
@@ -129,6 +131,8 @@ def lookup(name: str, state: ShellState) -> Optional[str]:
         if n == 0:
             return state.script_name
         return state.positional[n - 1] if n <= len(state.positional) else None
+    if name in state.arrays:
+        return state.arrays[name].get("0" if name in state.assoc else 0)
     return state.get_variable(name)
 
 
@@ -277,6 +281,10 @@ def param_expansion(body: str, state: ShellState) -> str:
     ${X#p} ${X##p} ${X%p} ${X%%p}, ${X/p/r} ${X//p/r}, ${X:off:len}, ${X^^} ${X,,}."""
     if body == "#":
         return str(len(state.positional))
+    if "[" in body:
+        text = arrays.expand_subscripted(body, state)
+        if text is not None:
+            return text
     if body.startswith("#") and len(body) > 1 and PARAM_RE.fullmatch(body[1:]):
         name = body[1:]
         if name in ("@", "*"):
@@ -436,6 +444,23 @@ def expand_heredoc(body: str, state: ShellState) -> str:
             out.append(c)
             i += 1
     return "".join(out)
+
+
+_TEMP_FILES: List[str] = []
+
+
+def process_substitution(text: str, state: ShellState) -> str:
+    """<(command): run the command now and hand back a temp file holding its output."""
+    import atexit
+    import tempfile
+    output = command_substitution(text, state, strip=False)
+    fd, path = tempfile.mkstemp(prefix="myshell-ps-")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(output)
+    if not _TEMP_FILES:
+        atexit.register(lambda: [os.path.exists(p) and os.remove(p) for p in _TEMP_FILES])
+    _TEMP_FILES.append(path)
+    return path
 
 
 def expand_vars(text: str, state: ShellState) -> str:
@@ -605,7 +630,7 @@ def brace_expand(tok: Token) -> List[Token]:
 
 def add_double_quoted(text: str, state: ShellState, fields: "_Fields") -> None:
     """Text inside double quotes. "$@" becomes one word per positional parameter."""
-    pieces = re.split(r"(\$@|\$\{@\})", text)
+    pieces = re.split(r"(\$@|\$\{@\}|\$\{!?[A-Za-z_][A-Za-z0-9_]*\[@\][^}]*\})", text)
     if len(pieces) == 1:
         t = expand_vars(text, state)
         fields.add(t, glob.escape(t), quoted=True)
@@ -615,7 +640,10 @@ def add_double_quoted(text: str, state: ShellState, fields: "_Fields") -> None:
             t = expand_vars(piece, state)
             fields.add(t, glob.escape(t), quoted=bool(t))
         else:
-            for j, value in enumerate(state.positional):
+            m = arrays.SUBSCRIPTED.fullmatch(piece[2:-1]) if piece.startswith("${") and piece != "${@}" else None
+            values = (arrays.all_elements(state, m.group(1) or "", m.group(2), m.group(4)) if m and m.group(3) == "@"
+                      else state.positional)
+            for j, value in enumerate(values):
                 if j:
                     fields.end_field()
                 fields.add(value, glob.escape(value), quoted=True)
@@ -639,6 +667,11 @@ def expand_word(tok: Token, state: ShellState, globbing: bool = True,
             fields.add(text, glob.escape(text), quoted=True)
         elif mode == "double":
             add_double_quoted(text, state, fields)
+        elif mode == "array":  # declare -a a=(x y): the builtin reads the list
+            fields.add("(" + text + ")", glob.escape("(" + text + ")"), quoted=True)
+        elif mode == "procsub":
+            path = process_substitution(text, state)
+            fields.add(path, glob.escape(path), quoted=True)
         else:
             if idx == 0:
                 text = expand_user(text)
@@ -692,13 +725,36 @@ def expand_pattern(tok: Token, state: ShellState) -> str:
     return "".join(out)
 
 
-def split_assignment(tok: Token) -> Optional[Tuple[str, Token]]:
-    """If the word looks like NAME=value, return (NAME, token for the value)."""
+SUB_START = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\[")
+
+
+def split_assignment(tok: Token) -> Optional[Tuple[str, Token, Optional[str], bool]]:
+    """If the word looks like NAME=value, NAME+=value or NAME[sub]=value, return
+    (NAME, token for the value, sub or None, append)."""
     if tok.kind != WORD or not tok.parts or tok.parts[0][1] != "plain":
         return None
     m = ASSIGN_RE.fullmatch(tok.parts[0][0])
+    if m:
+        rest = m.group(3)
+        parts = ([(rest, "plain")] if rest else []) + tok.parts[1:]
+        return m.group(1), Token(WORD, parts), None, m.group(2) == "+"
+    m = SUB_START.match(tok.parts[0][0])
     if not m:
         return None
-    rest = m.group(2)
-    parts = ([(rest, "plain")] if rest else []) + tok.parts[1:]
-    return m.group(1), Token(WORD, parts)
+    # NAME[sub]=value. The subscript may span parts when it holds quotes: m["k"]=v.
+    sub = ""
+    for idx, (text, mode) in enumerate(tok.parts):
+        if mode == "plain":
+            pos = text.find("]=") if idx else text.find("]=", len(m.group(0)))
+            pos2 = text.find("]+=") if idx else text.find("]+=", len(m.group(0)))
+            hits = [h for h in (pos, pos2) if h >= 0]
+            if hits:
+                at = min(hits)
+                sub += text[:at]
+                append = text.startswith("]+=", at)
+                rest = text[at + (3 if append else 2):]
+                name_sub = sub[len(m.group(1)) + 1:]
+                parts = ([(rest, "plain")] if rest else []) + tok.parts[idx + 1:]
+                return m.group(1), Token(WORD, parts), name_sub, append
+        sub += text
+    return None

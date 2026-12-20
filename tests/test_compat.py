@@ -11,11 +11,8 @@ pytestmark = [unix_only, pytest.mark.skipif(not shutil.which("bash"), reason="ba
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "compat"))
 
-# Known gaps. Every other case must match. A case bash itself cannot run is skipped.
-KNOWN_GAPS = {
-    "arrays: indexed array", "arrays: array loop", "arrays: associative array",
-    "arrays: process substitution",
-}
+# Known gaps. None today. Every case must match. A case bash itself cannot run is skipped.
+KNOWN_GAPS: set = set()
 
 
 def test_only_known_gaps_differ():

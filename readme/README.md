@@ -197,23 +197,23 @@ In a markdown file open with `code FILE.md`, press `Ctrl+P` to see the rendered 
 
 ## Bash compatibility
 
-myshell reads bash-style scripts. A suite of 101 scripts runs through both bash and myshell, and the output and exit code must match. 97 match today.
+myshell reads bash-style scripts. A suite of 122 scripts runs through both bash and myshell, and the output and exit code must match. All 122 match.
 
 | Area | Matching | Cases |
 |---|---|---|
 | quoting | 7 | 7 |
-| variables | 8 | 8 |
+| variables | 9 | 9 |
 | expansion | 17 | 17 |
 | redirect | 11 | 11 |
 | pipes | 5 | 5 |
 | control | 17 | 17 |
 | functions | 6 | 6 |
-| arrays | 0 | 4 |
+| arrays | 24 | 24 |
 | builtins | 11 | 11 |
 | tools | 15 | 15 |
-| **All** | **97** | **101** |
+| **All** | **122** | **122** |
 
-The four that fail are known gaps: arrays, `declare -A` and `<(...)` process substitution.
+The suite covers common script features. It is not all of bash. `select`, coprocesses, `trap` on ERR, and many `shopt` options are not covered.
 
 Run it yourself with `python tests/compat/run.py` (add `-v` to see each failure, `--md` for the table). Add a case to `tests/compat/cases.py` to track a script you need. The suite needs bash, so it runs on Linux and macOS.
 

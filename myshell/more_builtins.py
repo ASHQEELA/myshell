@@ -95,7 +95,11 @@ def builtin_local(state: ShellState, args: List[str], stdout: TextIO, stderr: Te
         return 1
     frame = state.local_frames[-1]
     status = 0
+    flags = ""
     for arg in args:
+        if arg.startswith("-") and len(arg) > 1:
+            flags += arg[1:]
+            continue
         name, sep, value = arg.partition("=")
         if not NAME_RE.fullmatch(name):
             print(f"local: `{arg}': not a valid identifier", file=stderr)
@@ -103,10 +107,57 @@ def builtin_local(state: ShellState, args: List[str], stdout: TextIO, stderr: Te
             continue
         if name not in frame:
             frame[name] = state.get_variable(name)
-        if sep:
+        if "A" in flags or "a" in flags:
+            from . import arrays
+            from .lexer import WORD, Token
+            arrays.declare_array(state, name, "A" in flags)
+            if sep and value.startswith("(") and value.endswith(")"):
+                arrays.assign(state, name, None, False, Token(WORD, [(value[1:-1], "array")]))
+        elif sep:
             state.set_variable(name, value)
         elif name not in os.environ:
             state.variables[name] = ""
+    return status
+
+
+def builtin_declare(state: ShellState, args: List[str], stdout: TextIO, stderr: TextIO) -> int:
+    """declare [-aAxp] [NAME[=value]...]. -A makes an associative array, -a an indexed one."""
+    from . import arrays
+    flags = ""
+    names: List[str] = []
+    for arg in args:
+        if arg.startswith("-") and len(arg) > 1 and not names:
+            flags += arg[1:]
+        else:
+            names.append(arg)
+    if "p" in flags or (not names and not flags):
+        for name in sorted(names or list(state.arrays) + list(state.variables)):
+            if name in state.arrays:
+                arr = state.arrays[name]
+                kind = "-A" if name in state.assoc else "-a"
+                body = " ".join(f'[{k}]="{arr[k]}"' for k in arrays.ordered(arr))
+                print(f"declare {kind} {name}=({body})", file=stdout)
+            elif state.get_variable(name) is not None:
+                print(f'declare -- {name}="{state.get_variable(name)}"', file=stdout)
+        return 0
+    status = 0
+    for arg in names:
+        name, sep, value = arg.partition("=")
+        if not NAME_RE.fullmatch(name):
+            print(f"declare: `{arg}': not a valid identifier", file=stderr)
+            status = 1
+            continue
+        if "A" in flags or "a" in flags:
+            arrays.declare_array(state, name, "A" in flags)
+        if sep and value.startswith("(") and value.endswith(")"):
+            from .lexer import WORD, Token
+            arrays.assign(state, name, None, False, Token(WORD, [(value[1:-1], "array")]))
+        elif sep:
+            state.set_variable(name, value)
+        elif "A" not in flags and "a" not in flags and state.get_variable(name) is None:
+            state.variables[name] = ""
+        if "x" in flags:
+            state.export_variable(name)
     return status
 
 
@@ -576,6 +627,8 @@ EXTRA_BUILTINS: Dict[str, Builtin] = {
     "return": builtin_return,
     "shift": builtin_shift,
     "local": builtin_local,
+    "declare": builtin_declare,
+    "typeset": builtin_declare,
     "read": builtin_read,
     "printf": builtin_printf,
     "set": builtin_set,

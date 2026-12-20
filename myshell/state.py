@@ -27,6 +27,8 @@ class ShellState:
     loop_depth: int = 0  # loops running right now. break and continue need one
     stdin: Optional[TextIO] = None  # input stream for the builtin that runs now. None means sys.stdin
     functions: Dict[str, list] = field(default_factory=dict)  # name -> body (a list of ListItem)
+    arrays: Dict[str, dict] = field(default_factory=dict)  # name -> {index or key: value}
+    assoc: Set[str] = field(default_factory=set)  # names declared with declare -A
     positional: List[str] = field(default_factory=list)  # $1, $2, ... of the current function or script
     script_name: str = "myshell"  # $0
     func_depth: int = 0  # functions and sourced files running right now. return needs one
@@ -52,7 +54,9 @@ class ShellState:
         return os.environ.get(name)
 
     def set_variable(self, name: str, value: str) -> None:
-        if name in os.environ:
+        if name in self.arrays:
+            self.arrays[name][("0" if name in self.assoc else 0)] = value  # $a is element 0
+        elif name in os.environ:
             os.environ[name] = value  # an exported variable stays exported
         else:
             self.variables[name] = value
@@ -66,6 +70,8 @@ class ShellState:
             os.environ[name] = value
 
     def unset_variable(self, name: str) -> None:
+        self.arrays.pop(name, None)
+        self.assoc.discard(name)
         self.variables.pop(name, None)
         os.environ.pop(name, None)
 
