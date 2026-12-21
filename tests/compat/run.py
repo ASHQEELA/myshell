@@ -43,7 +43,8 @@ def evaluate():
                 shutil.rmtree(d, ignore_errors=True)
                 shutil.rmtree(d + "-home", ignore_errors=True)
         # macOS ships bash 3.2. When bash itself cannot run a script, the case is skipped.
-        if outs[0][1] != 0 and any(m in outs[0][2] for m in ("bad substitution", "invalid option")):
+        # The script can still exit 0 (declare -A fails, the next command runs), so the exit code is not checked.
+        if any(m in outs[0][2] for m in ("bad substitution", "invalid option")):
             results.append((area, name, script, None, outs))
             continue
         results.append((area, name, script, outs[0][:2] == outs[1][:2], outs))

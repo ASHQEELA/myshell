@@ -2,6 +2,10 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.28.1
+
+- The bash suite skips a script when bash prints "bad substitution" or "invalid option", even when the script still exits 0. macOS bash 3.2 rejects `declare -A` but carries on, so two array cases were counted as differences. No change to the shell.
+
 ## 0.28.0
 
 Arrays and process substitution
