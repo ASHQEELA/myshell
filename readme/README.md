@@ -21,6 +21,10 @@ Pipes, jobs, scripts, cron, git panel and a friendly mascot. It runs the same on
 
 <img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/hero.png" alt="myshell full-screen app with files, commands, processes and schedule" width="900">
 
+<br>
+
+<img src="https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/demo.gif" alt="Recording of myshell: an array, process substitution, a side by side diff, a web server and the network simulator" width="720">
+
 </div>
 
 ## Why myshell

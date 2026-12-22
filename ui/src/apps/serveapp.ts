@@ -123,7 +123,7 @@ export class ServeApp implements App {
       const urls = this.lanUrls();
       out.push(line([{ t: ' Network  ', c: p.muted, bg: p.panelBg }, { t: urls.length ? urls.join('   ') : this.starting ? 'starting...' : 'no network address found', c: p.accent, bg: p.panelBg }]));
       out.push(line([{ t: ' Anyone on your network can read this folder.', c: p.warn, bg: p.panelBg }]));
-    } else out.push(line([{ t: ' Network  ', c: p.muted, bg: p.panelBg }, { t: 'off. Only this computer reaches it. Press l to share on your network.', c: p.muted, bg: p.panelBg }]));
+    } else out.push(line([{ t: ' Network  ', c: p.muted, bg: p.panelBg }, { t: 'off. Only this computer. Press l to share on your network.', c: p.muted, bg: p.panelBg }]));
     out.push(line([{ t: ` ${this.count} request${this.count === 1 ? '' : 's'}  ·  ${humanSize(this.sent)} sent  ·  dotfiles ${this.opts.hidden ? 'shown' : 'hidden'}`, c: p.muted, bg: p.panelBg }]));
     out.push(line([{ t: '─'.repeat(width), c: p.border, bg: p.panelBg }]));
     const room = Math.max(1, height - out.length);

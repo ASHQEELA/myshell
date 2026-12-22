@@ -2,6 +2,13 @@
 
 All notable changes to myshell. Older releases are listed on the [releases page](https://github.com/ASHQEELA/myshell/releases).
 
+## 0.29.0
+
+Launch kit
+- `assets/demo.gif`: a recording of the real app, shown in the README and on PyPI. `python tools/make_demo.py` records it again from a pseudo terminal, so it always shows what the app draws.
+- winget: manifest templates in `packaging/winget`, a script that fills them for a release, and a `Packages` job that saves them as an artifact. `packaging/README.md` lists the steps to submit them to `microsoft/winget-pkgs`.
+- The `serve` screen shows a shorter network line so it fits 80 columns.
+
 ## 0.28.1
 
 - The bash suite skips a script when bash prints "bad substitution" or "invalid option", even when the script still exits 0. macOS bash 3.2 rejects `declare -A` but carries on, so two array cases were counted as differences. No change to the shell.

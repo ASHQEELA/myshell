@@ -129,3 +129,22 @@ jobs:
           git diff --cached --quiet && { echo "nothing to change"; exit 0; }
           git commit -m "myshell-py ${VERSION}"
           git push
+
+  winget:
+    name: winget manifests
+    needs: tag
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - name: Download the hashes
+        run: curl -fsSL -o SHA256SUMS.txt "https://github.com/ASHQEELA/myshell/releases/download/$TAG/SHA256SUMS.txt"
+      - name: Write the manifests
+        run: python3 .github/scripts/update_winget.py packaging/winget winget-manifests "$TAG" SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ needs.tag.outputs.version }}
+          path: winget-manifests

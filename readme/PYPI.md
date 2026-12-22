@@ -4,6 +4,8 @@ A Unix-style shell in pure Python, with a full-screen terminal app and a built-i
 
 ![myshell](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/screens/hero.png)
 
+![demo](https://raw.githubusercontent.com/ASHQEELA/myshell/main/assets/demo.gif)
+
 ## Install
 
 ```
